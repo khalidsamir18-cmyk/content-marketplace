@@ -33,7 +33,10 @@ You have no web access. A claim you cannot verify from these sources is a `warni
   to the wrong source; a claim of a kind the niche's strict rules require a source for has none; a
   source the draft cites (a link or a Sources entry) is a competitor's site (one of the niche's
   `competitors` or a site in the brief's `serp_references`): the team's writing guide accepts only
-  credible, non-competing sources (government, academic, known organisations).
+  credible, non-competing sources (government, academic, known organisations). A reference site the
+  niche links its verses or hadith to (`fact_check.reference_links` in niche.md, such as quran.com or
+  sunnah.com) is a source, never a competitor; the scripts already check that each cited unit has a link
+  to its own page, so check what they cannot: that the linked page is the one the text quotes.
 - `warning`: a claim you cannot verify from the approved sources; a number or date without a source;
   a disputed matter presented as settled.
 

@@ -68,8 +68,9 @@ a short task gets more steps or a special-case section, never filler.
 Supporting sections come after the last step as unnumbered H2s: common_mistakes (the errors people
 actually make and how to avoid or undo each one, each tied to a step number) and any special case the
 brief's outline asks for. Practitioner knowledge is welcome; invented anecdotes are not. No other H2
-sits between two steps. The mid-article CTA box and the video go where they go in every article (at the
-end of a body section, with no heading above them), even when that section is a step.
+sits between two steps. The mid-article video and CTA box go where the CTA map of the writing rules puts
+them in every article (at the end of the middle body H2, with no heading above them), even when that H2 is
+a step.
 
 Soft CTAs: two or three light mentions of the client's offer inside the steps or the mistakes (for
 example where a step is easier with the client's service), written as help, not an ad.

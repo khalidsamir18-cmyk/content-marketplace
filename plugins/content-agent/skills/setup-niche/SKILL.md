@@ -59,6 +59,10 @@ Ask each question alone, with a suggested answer, and never ask what you can loo
     must contain none and nothing is reported as an orphan page.
 14. Under `seo-acuity` only: where the client's own material lives. It goes in the niche's `sources/`
     folder and is the writers' primary source; ask for the files, and for the client's default CTA.
+    Ask too for the client's HTML CTA box and their videos: the box goes in `sources/cta-box.html`
+    (`cta_box`), the videos in a library file `sources/videos.md` (`videos`) with each video's real
+    YouTube title, URL and what it shows. With them, every article carries two boxes and two videos
+    (niche-config.md, "The CTA map").
 
 15. Only when the niche's pages come from an agency mastersheet: which URL prefixes or tabs are money
     pages (services, courses) and which informational (`page_roles`, `tab_roles`), which format template
@@ -81,8 +85,8 @@ chose it, and `--internal-links true` or `--internal-links false` when their ans
 default of the standards (`--internal-links` is left out to take that default). Then fill niche.md:
 
 - the front matter keys the interview answered (`writing_standards`, `internal_links`, `brand_terms`,
-  `custom_types`, `thresholds`, `fact_check`, and for a mastersheet niche `page_roles`, `tab_roles`,
-  `page_templates`, `cta_codes`);
+  `custom_types`, `thresholds`, `fact_check`, `cta_box`, `videos`, and for a mastersheet niche
+  `page_roles`, `tab_roles`, `page_templates`, `cta_codes`);
 - under `seo-acuity`, the body says where the client's source content lives (`sources/`) and holds the
   client's default CTA (the button text or code, used when a brief names none);
 - the body sections, in the person's words, made concrete: rules a reviewer can check ("every hadith

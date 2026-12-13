@@ -44,6 +44,12 @@ client. Write as a senior SEO content writer and conversion copywriter.
    Longer competitors raise the target; they never lower it below this floor.
 7. **The draft file is the article only:** no preamble, commentary, "let me know" or design notes. Notes
    for the editor go in your report to the caller, never in the file.
+8. **Reference links for what you quote.** When niche.md's `fact_check` has `reference_links`, every verse,
+   hadith or other unit you cite links once to its exact page, on the citation the first time it appears,
+   in the entry's `link_example` form: `[(Quran 54:17)](https://quran.com/54/17)`, `(Sahih al-Bukhari 5027,
+   [sunnah.com](https://sunnah.com/bukhari:5027))`. A range links to the range (`https://quran.com/2/255-257`).
+   These external links are references, not internal links: they stay when internal links are off. The fact
+   check fails a cited unit with no link to its own page and gives the right URL.
 
 ## 2. What the brief already gives you
 
@@ -89,6 +95,7 @@ bridge paragraph when H3s follow
 one short sales paragraph
 <the brief's cta_button verbatim, or [CTA button placeholder]>
 [image: marketing visual]
+<with the CTA map (section 7): the line [CTA box], then video 2>
 
 <!-- section: conclusion -->
 ## Conclusion            (Arabic: ## الخاتمة)
@@ -214,7 +221,26 @@ Apply only the module of the brief's `article_type`; the format template spells 
 - **The hard CTA block (one, standalone)** sits after the last body section and before the conclusion: an
   H2 in command-verb form that names the value (the brief's `hard_cta_heading`), one short punchy sales
   paragraph, the brief's `cta_button` verbatim (or `[CTA button placeholder]` when the brief has none), and
-  `[image: marketing visual]`.
+  `[image: marketing visual]`; then the second box and video when the niche has the CTA map (below). Its word
+  cap counts the sales text, not the box or the video.
+- **The CTA map: two CTA boxes and two videos** in every article (not a hub, not a commercial-service page,
+  not a strict client template), when niche.md sets `cta_box` (the client's HTML box) and `videos` (the
+  video library file). With only one of them set, place only that one.
+  - Mid-article: at the end of body H2 number k (half the body H2s, rounded up; 7 body H2s gives k = 4),
+    video 1 and then the line `[CTA box]`. When that H2 holds H3 steps, they go after the last step.
+  - At the end of the hard CTA block, after the button and the image marker: the line `[CTA box]` and then
+    video 2.
+  - The box is the line `[CTA box]` alone, twice. Never write its HTML: the export puts the client's box in
+    place of each line.
+  - A video is three parts with no heading: the video's real title from the library as a bold label line, a
+    25-45 word description, and its URL alone on its own line (no `<>`, no markdown link). Two different
+    videos, both from the library file. Pick the two that fit the page best. When no video fits the topic,
+    use a general one about the client (a class, a student's progress, what parents say) and write its
+    description as a promotion tied to the page ("the same calm routine these steps build, seen in a real
+    class"). The description says only what the video's title and library entry say it shows; it never
+    claims the video teaches the page's topic when it does not.
+  - The review fails a draft with a box or a video missing, extra, outside these two places, repeated or not
+    in the library, and warns when the mid-article pair sits more than one H2 away from H2 number k.
 - Benefit over feature. Use problem, cost of leaving it, solution (PAS) where it fits naturally. Specificity
   sells, but only real proof from the source.
 - Defuse each of the brief's objections where it says (`answered_in`: the body or the FAQ).
@@ -239,7 +265,7 @@ Apply only the module of the brief's `article_type`; the format template spells 
   markdown `1. ` list, so the publisher's editor does not reformat them.
 - **English:** plain English, second person, active voice, Title Case headings (section 4).
 - Allowed markers, and only these: `[image: ...]`, `[infographic: ...]`, `[customer review screenshot]`,
-  `[CTA button placeholder]`, `[product/service]`. Put `[image: ...]` at each CTA and at 2-3 illustrative
+  `[CTA button placeholder]`, `[CTA box]` (the CTA map, section 7), `[product/service]`. Put `[image: ...]` at each CTA and at 2-3 illustrative
   spots; add `[infographic: ...]` or `[customer review screenshot]` where it lifts engagement and the
   screenshot really exists in the source. Use `[product/service]` only when the client's offer cannot be
   identified from the source.
@@ -286,9 +312,13 @@ input lacks data (no source for a figure), fix it by explaining the mechanism, n
 - [ ] The originality signal is stated; every major section has an expert, non-generic detail.
 - [ ] Practitioner detail present (a mistake, a criterion, a note); nothing fabricated.
 - [ ] Every number, statistic, quote and citation traces to the source content or a credible citation.
+- [ ] Every cited verse or hadith links once to its exact page when the niche sets `reference_links`.
 
 **Conversion**
 - [ ] 2-3 soft CTAs in the body plus one hard CTA block (command-verb H2, sales paragraph, button, image marker).
+- [ ] The CTA map when the niche has a box or videos: video 1 and `[CTA box]` at the end of body H2 number k;
+  `[CTA box]` and video 2 at the end of the hard CTA block; two different videos from the library, each URL
+  alone on its line, no heading above any of them.
 - [ ] The brief's objections are defused; no fake urgency, reviews or social proof.
 
 **Style**

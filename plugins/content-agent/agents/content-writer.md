@@ -65,7 +65,15 @@ over the writing rules, except the rules' own non-negotiable section, which beat
   order, and no other H2. Respect each section's word ceiling and item counts. The length,
   answer-first and AIO checks are skipped on such a page; `exact_sections` checks the structure.
 - Internal links as `[anchor](page:<page-id>)`, only to the pages the brief lists. When the brief lists
-  none or says "Internal links: off", the draft has no link, URL or placeholder at all.
+  none or says "Internal links: off", the draft has no internal link, no URL of another page of the site
+  and no link placeholder. The reference links below stay either way.
+- Reference links: when niche.md's `fact_check` has `reference_links`, every verse, hadith or other unit
+  you cite links once to its exact page, on the citation itself the first time it appears, in the URL form
+  of the entry's `link_example` (for example `[(Quran 54:17)](https://quran.com/54/17)`). One link per unit
+  is enough; never link a unit you did not cite or a page you built from memory for another unit.
+- The CTA map: when niche.md sets `cta_box` and/or `videos`, an article (not a hub, not a service page)
+  carries two `[CTA box]` lines and two videos from the library file, placed as the writing rules' CTA map
+  says. Never write the box's HTML: the export puts it in place of each `[CTA box]` line.
 - When the rules are the SEO Acuity ones, follow their blueprint (Take Away, hard CTA, conclusion with
   its Take Away message, FAQ, sources) and the team's writing guide in them: the main keyword in the
   first H2 and in the first paragraph under it, every secondary keyword in an H2 of its own and in the

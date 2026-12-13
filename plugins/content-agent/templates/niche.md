@@ -32,6 +32,10 @@ page_templates: {}
 # مثال: page_templates: {"/courses/": course-page}
 cta_codes: {}
 # مثال: cta_codes: {default: "[cta-courses]"}
+# بوكس الـ CTA بتاع العميل (HTML) ومكتبة الفيديوهات (اختياري، مع seo-acuity): الكاتب بيحط بوكسين وفيديوهين
+# في كل مقال، والإكسبورت بيحط كود البوكس مكان سطر [CTA box]. التفاصيل في niche-config.md
+# cta_box: sources/cta-box.html
+# videos: sources/videos.md
 
 # أنواع المحتوى اللي الموقع يقدر يعملها. أي كيوورد السيرب بتاعها نوع غير دول = not a fit
 # الأنواع الجاهزة: blog_post, service_page, product_page, category_page, landing_page, tool, video, forum, hub
@@ -84,6 +88,12 @@ fact_check: {}
 #       trigger_patterns: ["قال رسول الله", "قال النبي", "عن النبي", "في الحديث"]
 #       require_patterns: ["رواه\\s+\\S+", "متفق عليه", "صحيح|حسن|ضعيف"]
 #       message: "حديث من غير مصدر أو درجة"
+#   reference_links:                               # لينك لكل آية أو حديث على صفحته بالظبط
+#     - id: quran-link
+#       citation_pattern: "\\((?:Quran|Qur.an)\\s+(?P<name>\\d{1,3}):(?P<ref>[0-9\\-–]+)"
+#       names_file: sources/surah-names.csv
+#       link_patterns: ["quran\\.com/(?P<name>\\d{1,3})/(?P<ref>[0-9\\-]+)"]
+#       link_example: "https://quran.com/{key}/{ref}"
 ---
 # Niche: {{name}}
 

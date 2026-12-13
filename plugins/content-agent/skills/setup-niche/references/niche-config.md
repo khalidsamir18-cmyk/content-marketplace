@@ -25,10 +25,12 @@ markdown body is read by the agents (writer, reviewer, fact-checker) before ever
 | `skip_urls` | no | URL paths whose rows are not imported; default `["/"]` (the homepage) |
 | `page_templates` | no | `{"/courses/": course-page}`: the format template for pages under a URL prefix |
 | `cta_codes` | no | `{default: "<code>"}`: the CTA code a page uses |
+| `cta_box` | no | `sources/cta-box.html`: the client's HTML CTA box. The writer puts the line `[CTA box]` twice (CTA map, below) and the export puts this HTML in its place |
+| `videos` | no | `sources/videos.md`: the video library the writer picks two videos from (CTA map, below) |
 | `competitors` | no | 3–5 competitor domains, needed by gap analysis. `content-agent validate competitors` lists the domains that rank most often in the stored SERPs |
 | `brand_terms` | no | brand names (yours and the competitors', every spelling): keywords holding them are left out of gap analysis |
 | `thresholds` | no | only the numbers you change (below) |
-| `fact_check` | no | the corpora and rules of the fact check (below) |
+| `fact_check` | no | the corpora, rules and reference links of the fact check (below) |
 
 Built-in types: `blog_post`, `service_page`, `product_page`, `category_page`, `landing_page`, `tool`,
 `video`, `forum`, `hub`. Built-in formats of a `blog_post`: `guide`, `how_to`, `listicle`, `what_is`,
@@ -133,6 +135,34 @@ fact_check:
 
 A paragraph that matches any `trigger_patterns` must also match one of `require_patterns`. Patterns
 are regular expressions; in YAML double quotes a backslash is written twice.
+
+`reference_links` (optional, in the same block): every unit a citation names links once to its exact page.
+
+```yaml
+  reference_links:
+    - id: quran-link
+      citation_pattern: '\((?:Quran|Qur.an)\s+(?P<name>\d{1,3}):(?P<ref>[0-9\-–]+)'   # groups name and ref
+      names_file: sources/surah-names.csv     # name,key; the names in links (1, 2 … or bukhari) need rows too
+      link_patterns: ['quran\.com/(?P<name>\d{1,3})/(?P<ref>[0-9\-]+)']          # groups name and ref
+      link_example: 'https://quran.com/{key}/{ref}'   # optional: the URL suggested when a link is missing
+      severity: error                         # default
+```
+
+A cited unit passes when any link in the draft points to the same key and an overlapping range; the
+issue `missing_link` gives the URL from `link_example`. The site of `link_example` counts as a credible
+source, not a competitor, in the Sources check.
+
+### The CTA map (`cta_box`, `videos`)
+
+Under `seo-acuity`, an article (not a hub, a commercial-service page or a strict client template) carries
+two CTA boxes and two videos: video 1 and box 1 at the end of the middle body H2, box 2 and video 2 at the
+end of the hard CTA block. `cta_box` turns the boxes on and `videos` the videos; without them nothing is
+checked. Both are paths inside the niche folder.
+
+- `cta_box`: the box's HTML exactly as the client gave it, nothing else in the file.
+- `videos`: a markdown file, one entry per video: its real YouTube title as a heading (check it on YouTube,
+  not from a label someone gave it), the URL `https://www.youtube.com/watch?v=<id>` on its own line, what the
+  video really shows and which topics it fits. The review fails a video whose id is not in this file.
 
 ## Body (for the agents)
 
