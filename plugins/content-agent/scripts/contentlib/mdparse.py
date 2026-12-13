@@ -6,6 +6,7 @@ from every text slice and attached to the H2 that follows them.
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from functools import lru_cache
 
@@ -224,6 +225,32 @@ def count_numbered_headings(markdown: str) -> int:
         if block.kind == "heading" and block.level >= 3
         and _NUMBERED_HEADING.match(textutils.normalize_text(block.text))
     )
+
+
+_STEP_HEADING = re.compile(r"^\s*(\d+)[.)][ \t]+\S")
+
+
+def step_number(heading_text: str) -> int | None:
+    """The step number of a heading written '1. …' or '1) …' (any script's digits), else None."""
+    match = _STEP_HEADING.match(heading_text)
+    return int(match.group(1)) if match else None
+
+
+def numbered_runs(sections: Sequence[Section]) -> tuple[tuple[int, ...], ...]:
+    """Indexes of each run of consecutive H2 sections numbered 1., 2., 3. … in order (a how-to's steps)."""
+    runs: list[tuple[int, ...]] = []
+    current: list[int] = []
+    for index, section in enumerate(sections):
+        number = step_number(section.heading.text)
+        if number is not None and number == len(current) + 1:
+            current.append(index)
+            continue
+        if current:
+            runs.append(tuple(current))
+        current = [index] if number == 1 else []
+    if current:
+        runs.append(tuple(current))
+    return tuple(runs)
 
 
 def has_unordered_list(markdown: str) -> bool:

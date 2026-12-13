@@ -10,13 +10,12 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 
-from contentlib import mdparse, standards_guide, textutils
+from contentlib import mdparse, standards_guide, standards_headings, textutils
 from contentlib import writing_standards as ws
-from contentlib.checkresult import FAIL, NEEDS_JUDGMENT, PASS, WARN, make_result, ratio
+from contentlib.checkresult import NEEDS_JUDGMENT, make_result, rules_result
 from contentlib.mdparse import Block, Draft, Section
 from contentlib.niche import Niche
 
-MATCHING = ("exact", "partial")
 QUOTE_WORDS = 6
 _BULLET_ITEM = re.compile(r"^[ \t]*[-*+][ \t]+")
 _ORDERED_ITEM = re.compile(r"^[ \t]*\d+[.)][ \t]+")
@@ -40,7 +39,7 @@ def _keyword(brief: dict) -> str:
 
 
 def _mentions(keyword: str, text: str) -> bool:
-    return textutils.phrase_match(keyword, text) in MATCHING
+    return textutils.mentions_keyword(keyword, text)
 
 
 def _article_type(brief: dict) -> str | None:
@@ -56,12 +55,7 @@ def _quote(text: str) -> str:
 
 
 def _finish(check_id: str, fatal: list[list[str]], soft: list[list[str]]) -> dict:
-    rules = [*fatal, *soft]
-    clean = sum(1 for messages in rules if not messages)
-    missing = [message for messages in rules for message in messages]
-    status = FAIL if any(fatal) else WARN if any(soft) else PASS
-    return make_result(check_id, status, score=ratio(clean, len(rules)), threshold=1.0, missing=missing,
-                       details=[f"{clean} من {len(rules)} قاعدة سليمة"])
+    return rules_result(check_id, fatal, soft)
 
 
 # ------------------------------------------------------------------ structure: headings
@@ -353,4 +347,4 @@ def standards_judgment_placeholder() -> dict:
 
 def run(niche: Niche, draft: Draft, brief: dict, strict: bool = False) -> list[dict]:
     return [standards_structure(draft, brief, strict), standards_style(niche, draft, brief),
-            standards_judgment_placeholder()]
+            standards_headings.check(niche, draft, brief, strict), standards_judgment_placeholder()]

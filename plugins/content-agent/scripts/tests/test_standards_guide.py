@@ -3,7 +3,7 @@ import pytest
 from support import make_niche
 from test_standards_checks import COMPLIANT, KEYWORD, brief, draft_of, swap
 
-from contentlib import standards_checks, standards_guide
+from contentlib import mdparse, standards_checks, standards_guide
 from contentlib.store import write_json
 
 SECONDARY = "أدوات السيو المجانية"
@@ -151,3 +151,52 @@ def test_a_strict_template_page_skips_the_keyword_under_h2_rules():
     text = swap(f"## خطوات {KEYWORD}\n{KEYWORD} تبدأ", f"## خطوات {KEYWORD}\nالعمل يبدأ")
     strict = standards_checks.standards_structure(draft_of(text), brief(secondary_keywords=[SECONDARY]), strict=True)
     assert not any("أول فقرة" in m or "الثانوية" in m for m in strict["missing"])
+
+
+# ------------------------------------------------------------------ a steps article may place a secondary in an H3
+
+STEPS_ARTICLE = """---
+page_id: p
+---
+# How to Teach Quran to Toddlers
+
+Intro.
+
+## 1. Prepare Before You Teach Quran to Toddlers
+Teach quran to toddlers with a plan.
+
+## 2. Start With Listening
+Text.
+
+### Teaching Quran to a 3 Year Old
+Teaching quran to a 3 year old starts with short sounds.
+
+## 3. Practice Every Day
+Text.
+
+<!-- section: faq -->
+## Frequently Asked Questions About Toddlers
+### What Age Should Kids Start Learning Quran?
+Kids should start learning quran at about age three; what matters most is a short daily habit.
+"""
+
+
+def _secondary(text: str, keyword: str) -> list[str]:
+    return standards_guide.secondary_keywords_in_h2(mdparse.parse_draft(text),
+                                                    {"main_keyword": "how to teach quran to toddlers",
+                                                     "secondary_keywords": [keyword]})
+
+
+@pytest.mark.parametrize("keyword", ["teaching quran to a 3 year old", "what age should kids start learning quran"])
+def test_a_steps_article_may_place_a_secondary_in_an_h3_or_an_faq_question(keyword):
+    assert _secondary(STEPS_ARTICLE, keyword) == []
+
+
+def test_the_h3_still_needs_the_keyword_in_the_paragraph_under_it():
+    text = STEPS_ARTICLE.replace("Teaching quran to a 3 year old starts", "It starts")
+    assert "H3" in " ".join(_secondary(text, "teaching quran to a 3 year old"))
+
+
+def test_an_article_without_numbered_steps_still_needs_an_h2():
+    text = STEPS_ARTICLE.replace("## 1. ", "## ").replace("## 2. ", "## ").replace("## 3. ", "## ")
+    assert "H2" in " ".join(_secondary(text, "teaching quran to a 3 year old"))

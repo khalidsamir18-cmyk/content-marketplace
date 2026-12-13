@@ -174,3 +174,31 @@ def test_parse_draft_without_h2_has_the_whole_body_as_intro():
     draft = mdparse.parse_draft("---\na: 1\n---\n# T\n\nفقرة واحدة فقط.\n")
     assert draft.sections == ()
     assert draft.intro == "فقرة واحدة فقط."
+
+
+# ---------------------------------------------------------------- numbered step H2s
+
+@pytest.mark.parametrize(("text", "number"), [
+    ("1. Prepare What You Need", 1), ("12) Review the Letters", 12), ("٣. ابدأ بالاستماع", 3),
+    ("Step 1 Prepare", None), ("1- ابدأ", None), ("1-to-1 Classes Explained", None), ("2024 Plan", None),
+])
+def test_step_number_reads_a_leading_number_with_a_dot(text, number):
+    assert mdparse.step_number(text) == number
+
+
+def _sections(*headings: str) -> tuple[mdparse.Section, ...]:
+    body = "\n\n".join(f"## {heading}\nنص." for heading in headings)
+    return mdparse.parse_draft(f"---\na: 1\n---\n# T\n\n{body}\n").sections
+
+
+def test_numbered_runs_are_consecutive_h2s_counting_from_one():
+    sections = _sections("Intro Part", "1. One", "2. Two", "3. Three", "Mistakes", "1. Again", "2. Twice")
+    assert mdparse.numbered_runs(sections) == ((1, 2, 3), (5, 6))
+
+
+def test_a_number_out_of_order_ends_the_run():
+    assert mdparse.numbered_runs(_sections("1. One", "2. Two", "4. Four", "5. Five")) == ((0, 1),)
+
+
+def test_a_run_needs_its_first_step():
+    assert mdparse.numbered_runs(_sections("2. Two", "3. Three")) == ()

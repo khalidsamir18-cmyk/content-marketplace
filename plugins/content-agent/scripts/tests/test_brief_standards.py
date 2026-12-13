@@ -4,7 +4,7 @@ import copy
 import pytest
 from briefkit import HUB_ID, PAGE_ID, brief_with, setup, valid_brief, write_brief
 
-from contentlib import brief, brief_render, brief_standards, coverage, coverage_report, mapio
+from contentlib import brief, brief_render, brief_standards, coverage, coverage_report, formats, mapio
 from contentlib import writing_standards as ws
 from contentlib.store import write_text
 
@@ -31,12 +31,16 @@ def standards_brief(**changes: object) -> dict:
     doc["outline"] = [
         {"level": 2, "text": "نزول السورة", "section": "subtopics", "answers": "متى نزلت السورة؟"},
         {"level": 3, "text": "سبب التسمية", "section": "subtopics", "answers": "لماذا سميت بالملك؟"},
+        *({"level": 2, "text": text, "section": "subtopics", "answers": f"ما {text}؟"}
+          for text in ("فضل السورة", "وقت قراءتها", "أحاديث ثابتة", "أحاديث ضعيفة", "طريقة الحفظ")),
         {"level": 2, "text": "اقرأ الآن", "section": "hard_cta", "answers": "ماذا تفعل بعد القراءة؟"},
-        {"level": 2, "text": "خلاصة", "section": "conclusion", "answers": "ما الخلاصة الكاملة؟"},
-        {"level": 2, "text": "الأسئلة", "section": "faq", "answers": "ما أكثر الأسئلة شيوعا؟"},
+        {"level": 2, "text": "الخاتمة", "section": "conclusion", "answers": "ما الخلاصة الكاملة؟"},
+        {"level": 2, "text": "الأسئلة الشائعة حول فضل سورة الملك", "section": "faq",
+         "answers": "ما أكثر الأسئلة شيوعا؟"},
     ]
     doc["must_cover"]["questions"] = [{"id": f"q{n}", "text": f"سؤال {n}؟"} for n in range(3)]
     doc.update({
+        "title": "فضل سورة الملك ومتى تقرأ",
         "article_type": "how-to", "tone": "friendly", "sources_section": False,
         "target_length": {"min_words": 2000, "max_words": 3000},
         "search_intent_statement": "Someone searching this wants the virtue of the surah",
@@ -237,3 +241,57 @@ def test_the_rules_review_run_rechecks_leave_out_the_guide_so_old_briefs_are_not
     old = standards_brief(target_length={"min_words": 1200, "max_words": 1800})
     assert not hit(brief_standards.problems(old, "guide", None), "target_length")
     assert not hit(brief_standards.problems(old, "guide", None), "internal_links")
+
+
+# ------------------------------------------------------------------ heading rules on the brief (seo-acuity only)
+
+def test_a_colon_in_the_title_is_a_problem(niche):
+    found = problems_of(niche, standards_brief(title="فضل سورة الملك: دليل كامل"))["problems"]
+    assert hit(found, "title", "colon")
+
+
+def test_the_closing_headings_of_the_outline_are_named(niche):
+    doc = standards_brief()
+    sections = [item["section"] for item in doc["outline"]]
+    conclusion, faq = sections.index("conclusion"), sections.index("faq")
+    doc["outline"][conclusion]["text"] = "خلاصة"
+    doc["outline"][faq]["text"] = "الأسئلة"
+    found = problems_of(niche, doc)["problems"]
+    assert hit(found, f"outline item {conclusion + 1}", "الخاتمة")
+    assert hit(found, f"outline item {faq + 1}", "الأسئلة الشائعة حول")
+
+
+def test_a_hard_cta_heading_with_a_dash_is_a_problem(niche):
+    doc = standards_brief()
+    doc["conversion"]["hard_cta_heading"] = "سجل الآن - وابدأ اليوم"
+    assert hit(problems_of(niche, doc)["problems"], "conversion.hard_cta_heading", "dash")
+
+
+def test_the_default_profile_keeps_its_headings_as_they_are(tmp_path):
+    plain = setup(tmp_path)[0]
+    assert problems_of(plain, brief_with(title="فضل سورة الملك: دليل كامل"))["problems"] == []
+
+
+def _steps_spec() -> formats.FormatSpec:
+    steps = formats.SectionSpec("steps", "خطوات", True, "body",
+                                (formats.CheckSpec("min_numbered_h2", {"value": 3}),), numbered_h2=True)
+    return formats.FormatSpec("how_to", "how_to", "list", (steps,), (), "", None)  # type: ignore[arg-type]
+
+
+def _steps_outline(*texts: str, level: int = 2) -> dict:
+    return {"outline": [{"level": level, "text": text, "section": "steps"} for text in texts]}
+
+
+def test_a_how_to_outline_lists_each_step_as_a_numbered_h2():
+    good = _steps_outline("1. جهز ما تحتاجه", "2. ابدأ بالاستماع", "3. كرر كل يوم")
+    good["outline"].insert(1, {"level": 3, "text": "أدوات بسيطة", "section": "steps"})
+    assert brief._outline_problems(good, _steps_spec()) == []
+
+
+@pytest.mark.parametrize("outline", [
+    _steps_outline("خطوات التعليم", "ابدأ بالاستماع", "كرر كل يوم"),
+    _steps_outline("1. جهز ما تحتاجه", "3. ابدأ بالاستماع", "4. كرر كل يوم"),
+    _steps_outline("1. جهز ما تحتاجه", "2. ابدأ بالاستماع"),
+])
+def test_unnumbered_out_of_order_or_too_few_steps_are_problems(outline):
+    assert hit(brief._outline_problems(outline, _steps_spec()), "steps", "'1. …'")

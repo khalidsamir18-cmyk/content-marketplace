@@ -380,3 +380,67 @@ def test_min_and_max_items_count_h3_items_or_else_list_items():
                             (spec_max, bullets, False), (spec_min, "## S\n\n- a\n", False)):
         message = sectioncheck.evaluate(check, text, mdparse.parse_draft("---\nx: 1\n---\n" + text))
         assert (message is None) is ok, (check, text, message)
+
+
+# ------------------------------------------------------------------ a how-to's steps as numbered H2s
+
+STEPS_DRAFT = """---
+a: 1
+---
+# How to Do It
+
+Intro text.
+
+<!-- section: steps -->
+## 1. Prepare What You Need
+Text one.
+
+## 2. Start With Listening
+Text two.
+
+## 3. Practice Daily
+Text three.
+
+<!-- section: common_mistakes -->
+## Common Mistakes
+Text four.
+"""
+
+
+def _steps_spec() -> formats.FormatSpec:
+    steps = formats.SectionSpec("steps", "خطوات", True, "body", (CheckSpec("min_numbered_h2", {"value": 3}),),
+                                numbered_h2=True)
+    mistakes = formats.SectionSpec("common_mistakes", "أخطاء", True, "body")
+    return formats.FormatSpec("how_to", "how_to", "list", (steps, mistakes), (), "", None)  # type: ignore[arg-type]
+
+
+def _steps_structure(text: str) -> dict:
+    return checks.format_structure(mdparse.parse_draft(text), {}, _steps_spec())
+
+
+def test_a_numbered_h2_section_reads_the_whole_run_of_steps():
+    assert _steps_structure(STEPS_DRAFT)["status"] == checkresult.PASS
+
+
+def test_unmarked_steps_are_found_by_their_numbers():
+    assert _steps_structure(STEPS_DRAFT.replace("<!-- section: steps -->\n", ""))["status"] == checkresult.PASS
+
+
+def test_steps_written_as_h3s_are_asked_to_become_numbered_h2s():
+    text = STEPS_DRAFT.replace("## 2. Start", "### 2. Start").replace("## 3. Practice", "### 3. Practice")
+    result = _steps_structure(text)
+    assert result["status"] == checkresult.FAIL
+    assert "min_numbered_h2: 1" in " ".join(result["missing"])
+
+
+def test_a_section_placed_before_the_steps_is_out_of_order():
+    mistakes = "<!-- section: common_mistakes -->\n## Common Mistakes\nText four.\n"
+    text = STEPS_DRAFT.replace(mistakes, "").replace("<!-- section: steps -->", mistakes + "\n<!-- section: steps -->")
+    assert "الترتيب" in " ".join(_steps_structure(text)["missing"])
+
+
+def test_a_list_snippet_can_be_three_numbered_h2_steps():
+    brief_data = {"featured_snippet_target": "list", "main_keyword": "do it"}
+    assert checks.featured_snippet(mdparse.parse_draft(STEPS_DRAFT), brief_data)["status"] == checkresult.PASS
+    two = STEPS_DRAFT.replace("## 3. Practice Daily", "## Practice Daily")
+    assert checks.featured_snippet(mdparse.parse_draft(two), brief_data)["status"] == checkresult.FAIL

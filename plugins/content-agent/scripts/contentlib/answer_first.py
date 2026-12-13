@@ -15,7 +15,6 @@ from contentlib.mdparse import Block, Draft
 ANSWER_MIN_WORDS = 25
 ANSWER_MAX_WORDS = 90
 QUESTION_MARKS = ("?", "؟")
-MATCHING = ("exact", "partial")
 _SENTENCE_END = re.compile(r"[.!?؟۔]+(?=\s|$)")
 
 
@@ -58,7 +57,7 @@ def _problems(text: str, keyword: str) -> list[str]:
         found.append(f"الفقرة الأولى {words} كلمة، والإجابة المباشرة من {ANSWER_MIN_WORDS} لـ {ANSWER_MAX_WORDS}")
     elif words > ANSWER_MAX_WORDS:
         found.append(f"الفقرة الأولى {words} كلمة، والحد الأقصى {ANSWER_MAX_WORDS}: اختصرها في إجابة مباشرة")
-    if keyword and textutils.phrase_match(keyword, text) not in MATCHING:
+    if keyword and not textutils.mentions_keyword(keyword, text):
         found.append(f"الكيوورد «{keyword}» ناقصة في الفقرة الأولى من المقدمة")
     return found
 

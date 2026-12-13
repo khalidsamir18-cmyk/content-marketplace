@@ -11,35 +11,56 @@ from contentlib import config, factcheck, mdparse, sectioncheck, textutils
 from contentlib.checkresult import FAIL, NEEDS_JUDGMENT, PASS, WARN, make_result, ratio
 from contentlib.config import Thresholds
 from contentlib.formats import FormatSpec, SectionSpec
-from contentlib.mdparse import Block, Draft
+from contentlib.mdparse import Block, Draft, Section
 from contentlib.niche import Niche
 
 OUTLINE_MATCH_MIN_SIMILARITY = 0.6
 LIST_MIN_ITEMS = 3
 KEYWORD_PLACES = 3
 _LIST_ITEM = re.compile(r"^[ \t]*(?:[-*+]|\d+[.)])[ \t]+\S", re.M)
-MATCHING = ("exact", "partial")
 
 
 # ------------------------------------------------------------------ format_structure
 
-def _locate(draft: Draft, brief: dict, section: SectionSpec, claimed: set[int]) -> tuple[int, str] | None:
-    """(position, text) of a template section inside the draft, or None when it is absent."""
+Located = tuple[int, int, str]  # (first section, last section, text); -1 for the intro
+
+
+def _section_text(section: Section) -> str:
+    return f"## {section.heading.text}\n{section.body}"
+
+
+def _locate_steps(draft: Draft, section: SectionSpec) -> Located | None:
+    """A numbered-H2 section: the run of steps that holds its marker, else the first run of steps. A marked
+    section outside any run is returned alone, so its check can ask for the numbers."""
+    runs = mdparse.numbered_runs(draft.sections)
+    marked = next((i for i, s in enumerate(draft.sections) if s.marker == section.id), None)
+    run = next((r for r in runs if marked in r), None) if marked is not None else next(iter(runs), None)
+    if run is None:
+        return None if marked is None else (marked, marked, _section_text(draft.sections[marked]))
+    return run[0], run[-1], "\n\n".join(_section_text(draft.sections[i]) for i in run)
+
+
+def _locate(draft: Draft, brief: dict, section: SectionSpec, claimed: set[int]) -> Located | None:
+    """Where a template section sits inside the draft, or None when it is absent."""
     if section.placement == "intro":
-        return (-1, draft.intro) if draft.intro.strip() else None
+        return (-1, -1, draft.intro) if draft.intro.strip() else None
+    if section.numbered_h2:
+        return _locate_steps(draft, section)
     for index, found in enumerate(draft.sections):
         if found.marker == section.id:
-            return index, found.body
+            return index, index, found.body
     headings = [e["text"] for e in brief.get("outline") or [] if e.get("section") == section.id and e.get("text")]
     best = max(
         ((textutils.similarity(h, d.heading.text), i) for h in headings for i, d in enumerate(draft.sections)
          if i not in claimed and d.marker is None),
         default=(0.0, -1),
     )
-    return (best[1], draft.sections[best[1]].body) if best[0] >= OUTLINE_MATCH_MIN_SIMILARITY else None
+    if best[0] < OUTLINE_MATCH_MIN_SIMILARITY:
+        return None
+    return best[1], best[1], draft.sections[best[1]].body
 
 
-def _section_problems(section: SectionSpec, found: tuple[int, str] | None, last: int, order_after: str,
+def _section_problems(section: SectionSpec, found: Located | None, last: int, order_after: str,
                       draft: Draft, cta: Sequence[str]) -> list[str]:
     tag = f"{section.id} ({section.label})"
     if found is None:
@@ -49,7 +70,7 @@ def _section_problems(section: SectionSpec, found: tuple[int, str] | None, last:
     if found[0] != -1 and found[0] < last:
         problems.append(f"{tag}: الترتيب غير صحيح، مكان القسم بعد {order_after}")
     for spec in section.checks:
-        message = sectioncheck.evaluate(spec, found[1], draft, cta)
+        message = sectioncheck.evaluate(spec, found[2], draft, cta)
         if message:
             problems.append(f"{tag}: {message}")
     return problems
@@ -66,7 +87,9 @@ def format_structure(draft: Draft, brief: dict, spec: FormatSpec, cta_phrases: S
         missing += problems
         passed += not problems
         if found is not None and found[0] != -1:
-            last = max(last, found[0])
+            last = max(last, found[1])
+            if section.numbered_h2:
+                claimed.update(range(found[0], found[1] + 1))
         previous = f"«{section.label}»"
     doc_passed = 0
     for check in spec.document_checks:
@@ -130,7 +153,7 @@ def _is_snippet_paragraph(block: Block, keyword: str) -> bool:
         return False
     words = mdparse.count_words(block.text)
     in_range = config.SNIPPET_PARAGRAPH_MIN_WORDS <= words <= config.SNIPPET_PARAGRAPH_MAX_WORDS
-    return in_range and textutils.phrase_match(keyword, mdparse.plain_text(block.text)) in MATCHING
+    return in_range and textutils.mentions_keyword(keyword, mdparse.plain_text(block.text))
 
 
 def _has_snippet_paragraph(draft: Draft, keyword: str) -> bool:
@@ -149,6 +172,8 @@ def _intro_without_take_away(draft: Draft) -> list[Block]:
 
 
 def _has_snippet_list(draft: Draft) -> bool:
+    if any(len(run) >= LIST_MIN_ITEMS for run in mdparse.numbered_runs(draft.sections)):
+        return True  # a how-to's steps as numbered H2s: Google lifts the headings as the list
     candidates = _intro_without_take_away(draft)
     for group in _heading_groups(draft):
         lead = group[:2] if group and group[0].kind == "paragraph" else group[:1]
@@ -208,7 +233,7 @@ def internal_links(draft: Draft, brief: dict, enabled: bool = True) -> dict:
 # ------------------------------------------------------------------ keyword checks
 
 def _matches(keyword: str, text: str) -> bool:
-    return textutils.phrase_match(keyword, text) in MATCHING
+    return textutils.mentions_keyword(keyword, text)
 
 
 def main_keyword_placement(draft: Draft, brief: dict) -> dict:

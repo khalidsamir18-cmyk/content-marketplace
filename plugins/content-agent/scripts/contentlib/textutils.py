@@ -137,6 +137,35 @@ def phrase_match(phrase: str, text: str) -> str:
     return "none"
 
 
+# A question keyword ("how to teach quran to toddlers") reads naturally in a heading or a sentence without its
+# leading frame ("Prepare … Before You Teach Quran to Toddlers"). Longest frames first; normalized forms.
+QUESTION_FRAMES = tuple(sorted((tuple(normalize_text(frame).split()) for frame in (
+    "how to", "how do i", "how do you", "how can i", "how can you", "how does", "how", "what is", "what are",
+    "what does", "what", "why do", "why does", "why is", "why", "when to", "when do", "when is", "when", "where to",
+    "where", "which", "who", "can you", "can i", "can", "should i", "should you", "should", "is it", "is", "do i",
+    "do you", "does", "do", "are", "كيف", "كيفية", "ما هو", "ما هي", "ماذا", "ما", "هل", "لماذا", "متى", "أين",
+)), key=len, reverse=True))
+MATCHING = ("exact", "partial")
+
+
+def keyword_core(keyword: str) -> str:
+    """The keyword without a leading question frame, normalized; the keyword itself when nothing would remain."""
+    words = tokens(keyword)
+    for frame in QUESTION_FRAMES:
+        rest = words[len(frame):]
+        if tuple(words[:len(frame)]) == frame and any(word not in STOPWORDS for word in rest):
+            return " ".join(rest)
+    return " ".join(words)
+
+
+def mentions_keyword(keyword: str, text: str) -> bool:
+    """The keyword is placed in the text: exactly, all its meaningful words, or its core without the question frame."""
+    if phrase_match(keyword, text) in MATCHING:
+        return True
+    core = keyword_core(keyword)
+    return core != " ".join(tokens(keyword)) and phrase_match(core, text) in MATCHING
+
+
 def similarity(a: str, b: str) -> float:
     """Jaccard overlap of the two texts' meaningful stems (0 to 1)."""
     left, right = set(content_tokens(a)), set(content_tokens(b))

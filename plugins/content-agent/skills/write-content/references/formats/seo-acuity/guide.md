@@ -58,8 +58,10 @@ competitors' length in the brief, without filler.
 Steps (first H2): state what the reader needs first (prerequisites, and time or cost where the source
 supports a figure), then give the whole path as an ordered sequence of at least three steps. In an
 Arabic niche number the steps by hand as text lines `1- `, `2- `, `3- ` (never a markdown `1. ` list).
-One action per step, each starting with a verb. This is the featured-snippet candidate, so keep each
-step to a short imperative line and put the detail in the subtopics below.
+In an English niche use a real markdown ordered list (`1. `), never manual `1-` lines. One action per
+step, each starting with a verb. This is the featured-snippet candidate, so keep each step to a short
+imperative line and put the detail in the subtopics below. A guide is not a how-to: its steps stay
+inside this one H2. If a step needs a heading, make it an H3 written `### 1. …` (never "Step 1:").
 
 Subtopics: one H3 per major angle of the brief's outline that is not a step, under the subtopics H2,
 each opened by a direct statement, with a bridge paragraph before the first H3. Cover every question

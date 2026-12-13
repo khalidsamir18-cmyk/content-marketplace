@@ -20,7 +20,7 @@ PLUGIN_FORMATS = PLUGIN_ROOT / "skills" / "write-content" / "references" / "form
 PLACEMENTS = ("intro", "body")
 SNIPPET_TARGETS = ("paragraph", "list", "table", "none")
 VALUE_CHECKS = ("max_words", "min_words", "min_numbered_items", "min_subheadings", "min_h2",
-                "min_items_same_structure", "min_items", "max_items")
+                "min_items_same_structure", "min_items", "max_items", "min_numbered_h2")
 MONEY_ROLE = "money"
 FLAG_CHECKS = ("has_table", "has_list", "has_ordered_list", "has_cta")
 RANGE_CHECKS = ("intro_words", "first_paragraph_words")
@@ -41,6 +41,7 @@ class SectionSpec:
     required: bool
     placement: str
     checks: tuple[CheckSpec, ...] = ()
+    numbered_h2: bool = False  # the section is a run of H2s numbered 1., 2., 3. (a how-to's steps)
 
 
 @dataclass(frozen=True)
@@ -204,9 +205,12 @@ def _section(raw: object, name: str) -> SectionSpec:
         raise UserFixableError(
             f"{name}: section '{raw['id']}' has placement: {placement} (use {' or '.join(PLACEMENTS)})"
         )
+    numbered = raw.get("numbered_h2", False)
+    if not isinstance(numbered, bool):
+        raise UserFixableError(f"{name}: section '{raw['id']}': numbered_h2 must be true or false, got {numbered!r}")
     return SectionSpec(
         id=str(raw["id"]), label=str(raw.get("label") or raw["id"]), required=bool(raw.get("required", True)),
-        placement=placement, checks=_checks(raw.get("checks"), name),
+        placement=placement, checks=_checks(raw.get("checks"), name), numbered_h2=numbered,
     )
 
 

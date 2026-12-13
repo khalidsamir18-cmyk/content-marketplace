@@ -474,7 +474,7 @@ def test_score_requires_brief_and_draft(tmp_path):
 
 # ------------------------------------------------------------------ seo-acuity profile
 
-STANDARDS_IDS = ["standards_structure", "standards_style", "standards_judgment"]
+STANDARDS_IDS = ["standards_structure", "standards_style", "standards_headings", "standards_judgment"]
 GUIDE_TEMPLATE = (Path(review.__file__).resolve().parents[2] / "skills" / "write-content" / "references"
                   / "formats" / "guide.md")
 

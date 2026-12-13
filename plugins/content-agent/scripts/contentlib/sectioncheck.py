@@ -40,6 +40,14 @@ def _min_numbered(check: CheckSpec, text: str, _d: Draft, _c: tuple) -> str | No
     return None if found >= need else f"min_numbered_items: {found} عنصر مرقم والمطلوب {need} على الأقل"
 
 
+def _min_numbered_h2(check: CheckSpec, text: str, _d: Draft, _c: tuple) -> str | None:
+    found = sum(1 for block in mdparse.parse_blocks(text)
+                if block.kind == "heading" and block.level == 2 and mdparse.step_number(block.text) is not None)
+    need = int(check.params["value"])
+    return None if found >= need else (f"min_numbered_h2: {found} خطوة مرقمة كعنوان H2 والمطلوب {need} على الأقل "
+                                       "(كل خطوة H2 لوحدها بالشكل «1. …» ثم «2. …»)")
+
+
 def _min_subheadings(check: CheckSpec, text: str, _d: Draft, _c: tuple) -> str | None:
     found = sum(1 for b in mdparse.parse_blocks(text) if b.kind == "heading" and b.level >= ITEM_HEADING_LEVEL)
     need = int(check.params["value"])
@@ -147,6 +155,7 @@ _HANDLERS: dict[str, Callable[[CheckSpec, str, Draft, tuple], str | None]] = {
     "max_words": _max_words,
     "min_words": _min_words,
     "min_numbered_items": _min_numbered,
+    "min_numbered_h2": _min_numbered_h2,
     "min_subheadings": _min_subheadings,
     "min_h2": _min_h2,
     "has_table": _has_table,

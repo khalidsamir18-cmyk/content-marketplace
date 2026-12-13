@@ -25,6 +25,7 @@ LABELS = {
     "structure": "قوائم وجداول",
     "standards_structure": "هيكل معايير الكتابة",
     "standards_style": "أسلوب معايير الكتابة",
+    "standards_headings": "عناوين معايير الكتابة",
     "standards_judgment": "حكم المراجِع على المعايير",
 }
 SCORE_DIGITS = 4
@@ -58,3 +59,13 @@ def make_result(check_id: str, status: str, *, score: float | None = None, thres
 def ratio(part: int, whole: int) -> float:
     """part / whole, with an empty whole counting as complete."""
     return 1.0 if whole == 0 else part / whole
+
+
+def rules_result(check_id: str, fatal: list[list[str]], soft: list[list[str]]) -> dict:
+    """A check made of rules, each a list of problem messages: any fatal message fails it, a soft one warns."""
+    rules = [*fatal, *soft]
+    clean = sum(1 for messages in rules if not messages)
+    missing = [message for messages in rules for message in messages]
+    status = FAIL if any(fatal) else WARN if any(soft) else PASS
+    return make_result(check_id, status, score=ratio(clean, len(rules)), threshold=1.0, missing=missing,
+                       details=[f"{clean} من {len(rules)} قاعدة سليمة"])

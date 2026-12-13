@@ -8,7 +8,18 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from contentlib import brief_recheck, brief_render, brief_standards, currentpage, fanout, mapio, questions, store
+from contentlib import (
+    brief_recheck,
+    brief_render,
+    brief_standards,
+    currentpage,
+    fanout,
+    mapio,
+    mdparse,
+    questions,
+    standards_headings,
+    store,
+)
 from contentlib import writing_standards as ws
 from contentlib.config import META_DESCRIPTION_MAX_CHARS, META_TITLE_MAX_CHARS
 from contentlib.errors import UserFixableError
@@ -177,6 +188,21 @@ def _outline_problems(brief: dict, spec: FormatSpec | None, rewrite: bool = Fals
     h2 = sum(1 for item in outline if isinstance(item, dict) and item.get("level") == 2)
     if h2 < minimum:
         problems.append(f"outline has {h2} level-2 items but format {spec.id} needs at least {minimum} H2.")
+    return problems + _numbered_outline_problems(outline, spec)
+
+
+def _numbered_outline_problems(outline: list, spec: FormatSpec) -> list[str]:
+    """A numbered-H2 section (a how-to's steps): every step is its own level-2 item, '1. …', '2. …' in order."""
+    problems = []
+    for section in (s for s in spec.sections if s.numbered_h2):
+        steps = [str(i.get("text") or "") for i in outline
+                 if isinstance(i, dict) and i.get("section") == section.id and i.get("level") == 2]
+        need = max((int(c.params["value"]) for c in section.checks if c.type == "min_numbered_h2"), default=1)
+        numbers = [mdparse.step_number(text) for text in steps]
+        if steps and (numbers != list(range(1, len(steps) + 1)) or len(steps) < need):
+            problems.append(f"section '{section.id}' ({section.label}): list every step as its own level-2 outline "
+                            f"item numbered '1. …', '2. …' in order, at least {need} steps (found: "
+                            + "; ".join(steps) + ").")
     return problems
 
 
@@ -337,12 +363,16 @@ def _standards_problems(niche: Niche, brief: dict, spec: FormatSpec | None) -> l
     return brief_standards.problems(brief, str(brief.get("format_id")), spec)
 
 
-def _guide_problems(niche: Niche, brief: dict, page: dict, map_data: dict) -> list[str]:
+def _guide_problems(niche: Niche, brief: dict, page: dict, map_data: dict, spec: FormatSpec | None) -> list[str]:
+    """The team's guide and the heading rules; a strict client template keeps the client's own headings."""
     if not ws.is_seo_acuity(niche):
         return []
     others = len(mapio.page_ids(map_data) - {page["id"]})
-    return brief_standards.guide_problems(brief, str(brief.get("format_id")), other_pages=others,
-                                          links_on=niche.internal_links)
+    found = brief_standards.guide_problems(brief, str(brief.get("format_id")), other_pages=others,
+                                           links_on=niche.internal_links)
+    if spec is not None and spec.strict:
+        return found
+    return found + standards_headings.brief_problems(brief, standards_headings.language_of(niche.language_code))
 
 
 def check(niche: Niche, page_id: str) -> dict:
@@ -361,7 +391,7 @@ def check(niche: Niche, page_id: str) -> dict:
                 *_scalar_problems(found), *_outline_problems(found, spec, currentpage.is_rewrite(page)),
                 *_must_cover_problems(found, niche, page_id),
                 *_link_problems(found, page, mapio.page_ids(map_data), niche.internal_links),
-                *_standards_problems(niche, found, spec), *_guide_problems(niche, found, page, map_data),
+                *_standards_problems(niche, found, spec), *_guide_problems(niche, found, page, map_data, spec),
                 *brief_recheck.warnings_for((data or {}).get("classification_check") or {}, page_id)]
     warnings = _warnings(found, page, data) + (brief_standards.warnings(found) if ws.is_seo_acuity(niche) else [])
     result = {"ok": not problems, "problems": problems, "warnings": warnings,

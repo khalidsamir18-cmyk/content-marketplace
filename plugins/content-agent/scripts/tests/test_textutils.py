@@ -1,3 +1,6 @@
+import pytest
+
+from contentlib import textutils
 from contentlib import textutils as tu
 
 
@@ -91,3 +94,26 @@ def test_word_count_counts_words_in_any_script():
 
 def test_content_tokens_drop_stopwords():
     assert tu.content_tokens("فضل سورة الملك في القرآن") == [tu.stem(t) for t in ["فضل", "سوره", "الملك", "القران"]]
+
+
+# ------------------------------------------------------------------ a question keyword's core
+
+@pytest.mark.parametrize(("keyword", "core"), [
+    ("how to teach quran to toddlers", "teach quran to toddlers"),
+    ("what is the uthmani script", "the uthmani script"),
+    ("can you read quran on your phone without wudu", "read quran on your phone without wudu"),
+    ("should kids learn quran with transliteration", "kids learn quran with transliteration"),
+    ("كيف أحفظ القرآن", "احفظ القران"),
+    ("ما هو التدبر", "التدبر"),
+    ("ikhfa for kids", "ikhfa for kids"),
+    ("how to", "how to"),
+])
+def test_keyword_core_drops_a_leading_question_frame(keyword, core):
+    assert textutils.keyword_core(keyword) == core
+
+
+def test_mentions_keyword_accepts_the_natural_form_without_the_question_frame():
+    keyword = "how to teach quran to toddlers"
+    assert textutils.mentions_keyword(keyword, "1. Prepare What You Need Before You Teach Quran to Toddlers")
+    assert textutils.mentions_keyword(keyword, "Here is how to teach Quran to toddlers.")
+    assert not textutils.mentions_keyword(keyword, "Quran lessons for small kids")

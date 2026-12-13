@@ -281,3 +281,50 @@ def test_an_unapproved_strict_template_in_the_niche_is_refused_with_the_approve_
         formats.load_format(niche, "x")
     gates.approve(niche.paths, "template:x", by="K")
     assert formats.load_format(niche, "x").strict is True
+
+
+# ------------------------------------------------------------------ steps as numbered H2s
+
+STEPS_TEMPLATE = """---
+id: how_to
+label: خطوات
+snippet_target: list
+sections:
+  - id: steps
+    label: خطوات
+    numbered_h2: {flag}
+    checks:
+      - {{type: min_numbered_h2, value: 3}}
+---
+Writer prose.
+"""
+
+
+def test_a_section_can_be_a_run_of_numbered_h2s(tmp_path):
+    niche = make_niche(tmp_path)
+    put_format(niche, "how_to.md", STEPS_TEMPLATE.format(flag="true"))
+    steps = formats.load_format(niche, "how_to").sections[0]
+    assert steps.numbered_h2 is True
+    assert steps.checks[0].type == "min_numbered_h2"
+
+
+def test_numbered_h2_must_be_true_or_false(tmp_path):
+    niche = make_niche(tmp_path)
+    put_format(niche, "how_to.md", STEPS_TEMPLATE.format(flag="yes please"))
+    with pytest.raises(UserFixableError, match="numbered_h2 must be true or false"):
+        formats.load_format(niche, "how_to")
+
+
+def test_sections_are_not_numbered_h2_by_default(tmp_path):
+    niche = make_niche(tmp_path)
+    put_format(niche, "how_to.md", TEMPLATE.format(id="how_to"))
+    assert not any(s.numbered_h2 for s in formats.load_format(niche, "how_to").sections)
+
+
+def test_min_numbered_h2_counts_numbered_h2_headings_only():
+    check = formats.CheckSpec("min_numbered_h2", {"value": 3})
+    draft = mdparse.parse_draft("---\na: 1\n---\n# T\n\nنص.\n")
+    three = "## 1. One\nنص.\n\n## 2. Two\nنص.\n\n## 3. Three\nنص."
+    assert sectioncheck.evaluate(check, three, draft) is None
+    message = sectioncheck.evaluate(check, "## 1. One\nنص.\n\n### 2. Two\nنص.", draft)
+    assert "min_numbered_h2: 1" in message and "«1. …»" in message

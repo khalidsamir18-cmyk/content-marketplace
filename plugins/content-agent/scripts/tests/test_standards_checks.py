@@ -106,10 +106,11 @@ def test_a_compliant_draft_passes_both_checks(niche):
     assert style(niche)["status"] == "pass", problems(style(niche))
 
 
-def test_run_returns_the_three_checks_in_order(niche):
+def test_run_returns_the_four_checks_in_order(niche):
     results = standards_checks.run(niche, draft_of(COMPLIANT), brief())
-    assert [r["id"] for r in results] == ["standards_structure", "standards_style", "standards_judgment"]
-    assert [r["status"] for r in results] == ["pass", "pass", "needs_judgment"]
+    ids = ["standards_structure", "standards_style", "standards_headings", "standards_judgment"]
+    assert [r["id"] for r in results] == ids
+    assert [results[i]["status"] for i in (0, 1, 3)] == ["pass", "pass", "needs_judgment"]
 
 
 def test_judgment_placeholder_waits_for_the_reviewer():

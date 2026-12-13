@@ -63,7 +63,9 @@ def test_faq_needs_the_minimum_questions(format_id):
 def test_min_h2_matches_the_required_sections(format_id):
     spec = load(format_id)
     (min_h2,) = [c.params["value"] for c in spec.document_checks if c.type == "min_h2"]
-    assert min_h2 == len(ids(spec, required_only=True))
+    steps = sum(c.params["value"] - 1 for s in spec.sections if s.required and s.numbered_h2
+                for c in s.checks if c.type == "min_numbered_h2")  # each step of a how-to is its own H2
+    assert min_h2 == len(ids(spec, required_only=True)) + steps
 
 
 @pytest.mark.parametrize("format_id", FORMAT_IDS)
@@ -94,7 +96,12 @@ def test_listicle_has_no_comparison_table_in_the_informational_module():
 @pytest.mark.parametrize("format_id", STEPS_FORMATS)
 def test_steps_count_numbered_items(format_id):
     steps = next(s for s in load(format_id).sections if s.id == "steps")
-    assert any(c.type == "min_numbered_items" and c.params["value"] >= 3 for c in steps.checks)
+    kind = "min_numbered_h2" if steps.numbered_h2 else "min_numbered_items"
+    assert any(c.type == kind and c.params["value"] >= 3 for c in steps.checks)
+
+
+def test_only_the_how_to_writes_its_steps_as_numbered_h2s():
+    assert [f for f in FORMAT_IDS if any(s.numbered_h2 for s in load(f).sections)] == ["how_to"]
 
 
 def test_service_page_process_is_numbered_and_conversion_sections_exist():

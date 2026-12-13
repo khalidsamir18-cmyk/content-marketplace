@@ -14,7 +14,7 @@ from contentlib.mdparse import Draft, Section
 from contentlib.niche import Niche
 from contentlib.store import read_json
 
-MATCHING = ("exact", "partial")
+MIN_STEP_RUN = 3  # numbered H2s that make an article a steps article (standards_headings.MIN_STEP_RUN)
 _URL = re.compile(r"https?://[^\s)\]>\"']+", re.I)
 _MARKER_ONLY = re.compile(r"^\[[^\]\n]+\]$")
 # A site that ranks in the SERP is a competitor unless it is a credible public source the guide asks for:
@@ -26,7 +26,7 @@ CREDIBLE_LABEL_DEPTH = 2  # the last two labels of the host: "moh.gov.sa" -> gov
 
 
 def _mentions(keyword: str, text: str) -> bool:
-    return textutils.phrase_match(keyword, text) in MATCHING
+    return textutils.mentions_keyword(keyword, text)
 
 
 def _first_paragraph(section: Section) -> str:
@@ -61,8 +61,40 @@ def _secondaries(brief: dict) -> list[str]:
     return list(found.values())
 
 
-def _secondary_problem(keyword: str, sections: tuple[Section, ...]) -> str | None:
+def _h3_paragraphs(sections: tuple[Section, ...]) -> list[tuple[str, str]]:
+    """(H3, the first paragraph under it) for every H3 of the draft, the FAQ questions included."""
+    found: list[tuple[str, str]] = []
+    for section in sections:
+        heading, paragraph = None, ""
+        for block in mdparse.parse_blocks(section.body):
+            if block.kind == "heading":
+                if heading is not None:
+                    found.append((heading, paragraph))
+                heading, paragraph = (block.text if block.level == 3 else None), ""
+            elif heading is not None and not paragraph and block.kind == "paragraph":
+                text = mdparse.plain_text(block.text).strip()
+                paragraph = "" if _MARKER_ONLY.match(text) else text
+        if heading is not None:
+            found.append((heading, paragraph))
+    return found
+
+
+def _h3_problem(keyword: str, h3s: list[tuple[str, str]]) -> str | None:
+    """A steps article: a secondary keyword with no H2 may sit in an H3 or an FAQ question instead."""
+    matches = [(heading, paragraph) for heading, paragraph in h3s if _mentions(keyword, heading)]
+    if any(_mentions(keyword, paragraph) for _, paragraph in matches):
+        return None
+    if matches:
+        return (f"الكيوورد الثانوية «{keyword}»: موجودة في عنوان H3 «{matches[0][0]}» لكن مش في أول فقرة "
+                "تحته، اكتبها في أول جملة تحت العنوان")
+    return (f"الكيوورد الثانوية «{keyword}»: مالهاش عنوان، حطها في عنوان خطوة أو H2 مساعد، ولو مالهاش مكان "
+            "طبيعي في H3 أو سؤال في الأسئلة الشائعة، ومعاها في أول فقرة تحته")
+
+
+def _secondary_problem(keyword: str, sections: tuple[Section, ...], h3s: list[tuple[str, str]] | None) -> str | None:
     headed = [s for s in sections if _mentions(keyword, s.heading.text)]
+    if not headed and h3s is not None:
+        return _h3_problem(keyword, h3s)
     if not headed:
         return f"الكيوورد الثانوية «{keyword}»: مالهاش عنوان H2 خاص بيها، أضف H2 فيه الكيوورد وفقرة تحته فيها الكيوورد"
     if any(_mentions(keyword, _first_paragraph(s)) for s in headed):
@@ -72,7 +104,9 @@ def _secondary_problem(keyword: str, sections: tuple[Section, ...]) -> str | Non
 
 
 def secondary_keywords_in_h2(draft: Draft, brief: dict) -> list[str]:
-    problems = (_secondary_problem(keyword, draft.sections) for keyword in _secondaries(brief))
+    steps = any(len(run) >= MIN_STEP_RUN for run in mdparse.numbered_runs(draft.sections))
+    h3s = _h3_paragraphs(draft.sections) if steps else None
+    problems = (_secondary_problem(keyword, draft.sections, h3s) for keyword in _secondaries(brief))
     return [problem for problem in problems if problem]
 
 
