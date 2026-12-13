@@ -263,8 +263,9 @@ def test_a_heading_over_a_video_fails(en_niche):
     assert "«See a Live 1-to-1 Class in Action»" in missing(result)
 
 
-def test_a_heading_over_a_cta_box_fails(en_niche):
-    result = run(en_niche, swap(step(3), step(3) + "\n### Ready to Start Today\n[CTA button placeholder]\n"))
+@pytest.mark.parametrize("box", ["[CTA button placeholder]", "[CTA box]"])
+def test_a_heading_over_a_cta_box_fails(en_niche, box):
+    result = run(en_niche, swap(step(3), step(3) + f"\n### Ready to Start Today\n{box}\n"))
     assert "«Ready to Start Today»" in missing(result)
 
 
@@ -436,7 +437,7 @@ H3_STEPS = f"""## How to Reflect Each Day
 """
 
 
-@pytest.mark.parametrize("media", ["[CTA button placeholder]",
+@pytest.mark.parametrize("media", ["[CTA button placeholder]", "[CTA box]",
                                    "**See a Class:**\n\nA short look.\n\nhttps://youtu.be/ntcmLML1e8k"])
 def test_nothing_comes_between_two_h3_steps(en_niche, media):
     between = H3_STEPS.replace("### 2. Ask", f"{media}\n\n### 2. Ask")

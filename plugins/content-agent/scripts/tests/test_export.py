@@ -255,3 +255,42 @@ def test_a_pending_review_of_a_page_that_never_passed_does_not_block_export(nich
     write_draft(niche)
     write_json(niche.paths.review_json("fadl"), {"page_id": "fadl", "verdict": "pending", "draft_sha256": "x"})
     assert export.export_page(niche, "fadl")[0].exists()
+
+
+BOX_HTML = '<div style="border: 2px solid #C2410C;">\n<a href="https://example.com/free-trial/">Book</a>\n</div>\n'
+BOX_DRAFT = DRAFT + "\n[CTA box]\n\nنص.\n\n[CTA box]\n"
+
+
+def box_niche(root, html=BOX_HTML):
+    (root / "niche.md").write_text(
+        "---\nname: q\ndomain: example.com\nlanguage_code: ar\nlocation_code: 2818\ncta_box: sources/box.html\n"
+        "---\n# n\n", encoding="utf-8")
+    if html is not None:
+        (root / "sources").mkdir()
+        (root / "sources" / "box.html").write_text(html, encoding="utf-8")
+    return load_niche(root)
+
+
+def test_export_puts_the_client_html_box_at_every_box_line(tmp_path):
+    niche = box_niche(tmp_path)
+    save(niche, fadl="written")
+    write_draft(niche, text=BOX_DRAFT)
+    path, _ = export.export_page(niche, "fadl")
+    text = path.read_text(encoding="utf-8")
+    assert "[CTA box]" not in text
+    assert text.count(BOX_HTML.strip()) == 2
+
+
+def test_export_keeps_the_box_line_when_the_niche_has_no_box(niche):
+    save(niche, fadl="written")
+    write_draft(niche, text=BOX_DRAFT)
+    path, _ = export.export_page(niche, "fadl")
+    assert path.read_text(encoding="utf-8").count("[CTA box]") == 2
+
+
+def test_export_with_a_missing_box_file_names_the_setting(tmp_path):
+    niche = box_niche(tmp_path, html=None)
+    save(niche, fadl="written")
+    write_draft(niche, text=BOX_DRAFT)
+    with pytest.raises(UserFixableError, match="cta_box.*sources/box.html"):
+        export.export_page(niche, "fadl")

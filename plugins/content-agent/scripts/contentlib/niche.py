@@ -5,7 +5,7 @@ from __future__ import annotations
 import difflib
 import re
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from contentlib import taxonomy as tx
 from contentlib import writing_standards as ws
@@ -19,8 +19,9 @@ KNOWN_KEYS = (
     "name", "domain", "language_code", "location_code", "device", "default_content_type", "supported_types",
     "custom_types", "competitors", "brand_terms", "thresholds", "fact_check", "writing_standards",
     "internal_links", "page_roles", "tab_roles", "existing_marker", "skip_tabs", "skip_urls",
-    "page_templates", "cta_codes",
+    "page_templates", "cta_codes", "cta_box", "videos",
 )
+MEDIA_KEYS = ("cta_box", "videos")  # the client's HTML CTA box and the video library, files in the niche folder
 REQUIRED_FIELDS = ("name", "domain", "language_code", "location_code")
 DEVICES = ("mobile", "desktop")
 PAGE_ROLES = ("money", "informational")
@@ -212,6 +213,8 @@ class Niche:
     skip_urls: tuple[str, ...] = DEFAULT_SKIP_URLS
     page_templates: dict[str, str] = field(default_factory=dict)
     cta_codes: dict[str, str] = field(default_factory=dict)
+    cta_box: str = ""  # path of the HTML box the export puts at every `[CTA box]` line; "" = no box
+    videos: str = ""  # path of the video library the writer picks two videos from; "" = no videos
 
     @property
     def root(self) -> Path:
@@ -292,6 +295,7 @@ def load_niche(root: Path) -> Niche:
         sections=_sections(body),
         **_writing_settings(meta),
         **_import_settings(meta),
+        **{key: _niche_file(meta.get(key), key) for key in MEDIA_KEYS},
     )
 
 
@@ -318,6 +322,17 @@ def _import_settings(meta: dict) -> dict:
         "page_templates": _string_map(meta.get("page_templates"), "page_templates"),
         "cta_codes": _string_map(meta.get("cta_codes"), "cta_codes"),
     }
+
+
+def _niche_file(value: object, field_name: str) -> str:
+    """A path relative to the niche folder that stays inside it, or "" when the key is not set."""
+    if value is None or value == "":
+        return ""
+    path = PurePosixPath(value) if isinstance(value, str) else None
+    if path is None or path.is_absolute() or ".." in path.parts:
+        raise UserFixableError(f"{NICHE_FILE}: {field_name} must be a file path inside the niche folder "
+                               f"(e.g. sources/cta-box.html), got {value!r}")
+    return str(path)
 
 
 def _mapping(value: object, field_name: str) -> dict:

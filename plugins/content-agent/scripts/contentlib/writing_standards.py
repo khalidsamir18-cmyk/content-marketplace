@@ -37,9 +37,10 @@ SOURCES_SECTION = "sources"
 CLOSING_SECTIONS = (HARD_CTA_SECTION, CONCLUSION_SECTION, FAQ_SECTION, SOURCES_SECTION)  # in this order
 
 CTA_PLACEHOLDER = "[CTA button placeholder]"
+CTA_BOX = "[CTA box]"  # the client's HTML box; the export puts the niche's `cta_box` code in its place
 MARKETING_IMAGE = "[image: marketing visual]"
 MARKER_PREFIXES = ("image:", "infographic:")  # [image: …], [infographic: …]
-FIXED_MARKERS = ("customer review screenshot", "CTA button placeholder", "product/service")
+FIXED_MARKERS = ("customer review screenshot", "CTA button placeholder", "CTA box", "product/service")
 
 # ------------------------------------------------------------------ numbers (§5, §6, §9, §11)
 

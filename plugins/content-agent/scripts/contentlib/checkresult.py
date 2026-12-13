@@ -26,6 +26,7 @@ LABELS = {
     "standards_structure": "هيكل معايير الكتابة",
     "standards_style": "أسلوب معايير الكتابة",
     "standards_headings": "عناوين معايير الكتابة",
+    "standards_media": "خريطة الـ CTA والفيديوهات",
     "standards_judgment": "حكم المراجِع على المعايير",
 }
 SCORE_DIGITS = 4

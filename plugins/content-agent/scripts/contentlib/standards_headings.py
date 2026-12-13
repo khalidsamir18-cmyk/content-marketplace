@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import re
 
-from contentlib import mdparse, textutils
+from contentlib import mdparse, media, textutils
 from contentlib import writing_standards as ws
 from contentlib.checkresult import PASS, make_result, rules_result
 from contentlib.mdparse import Block, Draft, Section
@@ -22,8 +22,6 @@ ENGLISH, ARABIC = "en", "ar"
 BODY_H2_MIN, BODY_H2_MAX = 6, 9
 CROWDED_H3 = 5  # more H3s than this under one H2 means a major point was demoted
 MIN_STEP_RUN = 3  # numbered H2s that make an article a steps article
-VIDEO_PART_MAX_BLOCKS = 2  # a video's own bold label and its description
-VIDEO_PART_MAX_WORDS = 50  # the label and a 25-45 word description; a real subsection is longer
 UNCOUNTED_FORMATS = ("hub",)  # a hub is a navigation page with its own minimum
 CONCLUSION_NAMES = {ENGLISH: "Conclusion", ARABIC: "الخاتمة"}
 FAQ_PREFIXES = {ENGLISH: ("Frequently Asked Questions About",), ARABIC: ("الأسئلة الشائعة حول", "الأسئلة الشائعة عن")}
@@ -47,11 +45,10 @@ QUESTION_MARKS = ("?", "؟")
 _ARABIC_LETTER = re.compile(r"[؀-ۿݐ-ݿࢠ-ࣿ]")
 _NUMBER_PREFIX = re.compile(r"^\s*\d+[.)]\s+")
 _WORD_EDGE = "\"'“”‘’()[]{},.;:!?…"
-_VIDEO = re.compile(r"(?:youtube\.com/watch|youtu\.be/|vimeo\.com/)", re.I)
 _URL = re.compile(r"<?https?://\S+>?")
 _APOSTROPHES = re.compile(r"['’ʼ]")
 _LINK_ONLY = re.compile(r"^<?https?://\S+>?$")
-_MARKER_ONLY = re.compile(r"^\[[^\]\n]+\]$")  # [CTA button placeholder], [image: …]
+_MARKER_ONLY = re.compile(r"^\[[^\]\n]+\]$")  # [CTA box], [CTA button placeholder], [image: …]
 
 MESSAGES_AR = {
     "colon": "شيل النقطتين (:) واكتب العنوان جملة واحدة طبيعية",
@@ -171,8 +168,12 @@ def _parts(section: Section) -> list[Part]:
     return parts
 
 
+def _is_box(text: str) -> bool:
+    return ws.CTA_PLACEHOLDER in text or ws.CTA_BOX in text
+
+
 def _has_media(blocks: list[Block]) -> bool:
-    return any(_VIDEO.search(block.text) or ws.CTA_PLACEHOLDER in block.text for block in blocks)
+    return any(media.has_video(block.text) or _is_box(block.text) for block in blocks)
 
 
 def _media_only(blocks: list[Block]) -> bool:
@@ -180,10 +181,10 @@ def _media_only(blocks: list[Block]) -> bool:
     texts = [block.text.strip() for block in blocks if block.text.strip()]
     rest = [text for text in texts if not _LINK_ONLY.match(text) and not _MARKER_ONLY.match(text)]
     words = sum(mdparse.count_words(_URL.sub(" ", text)) for text in rest)
-    if ws.CTA_PLACEHOLDER in texts and not rest:
+    if any(_is_box(text) for text in texts) and not rest:
         return True
-    video = any(_VIDEO.search(text) for text in texts)
-    return video and len(rest) <= VIDEO_PART_MAX_BLOCKS and words <= VIDEO_PART_MAX_WORDS
+    video = any(media.has_video(text) for text in texts)
+    return video and len(rest) <= media.VIDEO_PART_MAX_BLOCKS and words <= media.VIDEO_PART_MAX_WORDS
 
 
 def _real_h2(section: Section) -> bool:

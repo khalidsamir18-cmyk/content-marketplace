@@ -9,7 +9,7 @@ import re
 from collections import Counter
 from collections.abc import Callable, Sequence
 
-from contentlib import mdparse, textutils
+from contentlib import mdparse, media, textutils
 from contentlib.formats import CheckSpec
 from contentlib.mdparse import Block, Draft
 
@@ -25,7 +25,8 @@ def evaluate(check: CheckSpec, text: str, draft: Draft, cta_phrases: Sequence[st
 
 
 def _max_words(check: CheckSpec, text: str, _d: Draft, _c: tuple) -> str | None:
-    words, limit = mdparse.count_words(text), int(check.params["value"])
+    """The cap measures the writing: a CTA box and a video (label, description, link) are not counted."""
+    words, limit = mdparse.count_words(text) - media.media_words(text), int(check.params["value"])
     return None if words <= limit else f"max_words: {words} كلمة والحد الأقصى {limit}، اختصر القسم"
 
 

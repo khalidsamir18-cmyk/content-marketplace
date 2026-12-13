@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from contentlib import currentpage, draftfmt, mapio
+from contentlib import currentpage, draftfmt, mapio, media
 from contentlib.errors import UserFixableError
 from contentlib.niche import Niche
 from contentlib.review import passed_sha
@@ -55,6 +55,19 @@ def _with_update_line(text: str, url: str) -> str:
     return f"{opening}{front}{closing}{UPDATE_LINE} {url}\n\n{body.lstrip()}"
 
 
+def _with_boxes(niche: Niche, text: str) -> str:
+    """The niche's HTML CTA box (`cta_box`) in place of every `[CTA box]` line; unchanged without the setting."""
+    if not niche.cta_box or not media.count_boxes(text):
+        return text
+    html = read_text(niche.root / niche.cta_box)
+    if html is None:
+        raise UserFixableError(
+            f"niche.md: cta_box points to {niche.cta_box}, which does not exist. "
+            "Put the client's HTML CTA box in that file or fix the path, then export again."
+        )
+    return media.replace_boxes(text, html.strip())
+
+
 def _published_urls(data: dict) -> dict[str, str]:
     return {p["id"]: p["url"] for _, _, p in mapio.iter_pages(data) if p["status"] == "published" and p.get("url")}
 
@@ -90,7 +103,7 @@ def export_page(niche: Niche, page_id: str) -> tuple[Path, list[str]]:
     text = _read_draft(niche, page_id)
     split_front_matter(text, f"drafts/{page_id}.md")
     _require_reviewed_draft(niche, page_id)
-    clean = draftfmt.strip_section_markers(text)
+    clean = _with_boxes(niche, draftfmt.strip_section_markers(text))
     resolved, unresolved = draftfmt.resolve_page_links(clean, _published_urls(data))
     if page["status"] == "published" and page.get("url"):
         resolved = _with_url(resolved, page["url"])

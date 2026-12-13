@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 
-from contentlib import mdparse, standards_guide, standards_headings, textutils
+from contentlib import mdparse, standards_guide, standards_headings, standards_media, textutils
 from contentlib import writing_standards as ws
 from contentlib.checkresult import NEEDS_JUDGMENT, make_result, rules_result
 from contentlib.mdparse import Block, Draft, Section
@@ -347,4 +347,5 @@ def standards_judgment_placeholder() -> dict:
 
 def run(niche: Niche, draft: Draft, brief: dict, strict: bool = False) -> list[dict]:
     return [standards_structure(draft, brief, strict), standards_style(niche, draft, brief),
-            standards_headings.check(niche, draft, brief, strict), standards_judgment_placeholder()]
+            standards_headings.check(niche, draft, brief, strict), standards_media.check(niche, draft, brief, strict),
+            standards_judgment_placeholder()]
