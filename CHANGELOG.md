@@ -1,5 +1,28 @@
 # Changelog
 
+## Article requests go through the plugin (2026-12-13)
+
+A session took "write the articles in this sheet and upload them to Drive" as a job of its own: it wrote a
+brief in /tmp and sent general agents to write the articles, so no niche rule, no writing standard and no
+review applied. Three changes keep such requests on the plugin's path.
+
+- **A new entry skill, `write-articles`:** the way in for any request to write a site's articles, from a
+  sheet, a list of titles or a topic. It finds the site's own niche folder (or sets one up, one per
+  language, never reusing another site's folder), imports the sheet, runs the autopilot and delivers only
+  pages whose review passed. The other skills' descriptions point to it for new requests.
+- **Hooks:** a request to write a site's articles gets a note naming the skill (`UserPromptSubmit`, never
+  blocking), and a general agent (general-purpose, claude, a fork) asked to write an article inside a niche
+  folder is refused: articles are written by `content-agent:content-writer`.
+- **A team's content plan imports:** a title (H1) column, the keywords in one cell (the main keyword first,
+  search volumes in brackets ignored), a keywords cell that starts with a dash read as none, and a language
+  column that keeps only the rows in the niche's language. A sheet with a main-keyword column reads exactly as
+  before: none of this applies to it. The sheet's row reaches the brief as
+  `facts.sheet`: its title is the H1, word for word, and its other columns (CTA text, brand, notes) are facts.
+- **Delivery to Google Docs:** `content-agent export <id> --docs` also writes `exports/<id>.docs.md` (the
+  editor's table of H1, meta title, meta description and main keyword above the article, each CTA box as HTML
+  code to copy) and prints its Drive file reference. The skill uploads it with the Google Drive connector as
+  a Google Doc and writes the link into the page's row of the sheet.
+
 ## Reference links, two videos and two CTA boxes (2026-12-13)
 
 Switched on per niche by new niche.md settings; a niche without them behaves as before.
