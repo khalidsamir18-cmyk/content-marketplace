@@ -4,6 +4,10 @@ per planned (or existing) page. Pure parsing; `import mastersheet` builds the pi
 Tabs differ in header names and sometimes keep a URL under the wrong header, so the URL, the Google
 Doc and the existing-page marker are found by what a cell holds, not by its column. Keyword cells are
 always read as the text they show: a hyperlink on one is the page or doc it points to, never the keyword.
+
+A team's content plan is read the same way: a title (H1) column, and the keywords in one cell (the main
+keyword first, then the secondaries, each maybe followed by its search volume "(20)"). A row whose
+language column names another language than the niche's is left for that language's niche.
 """
 from __future__ import annotations
 
@@ -27,6 +31,12 @@ SECONDARY_HEADERS = (
     "kw", "kws", "keywords", "secondary keywords", "الكلمات المفتاحية", "الكلمات الثانوية",
     "الكلمات المفتاحية الثانوية", "كلمات ثانوية",
 )
+TITLE_HEADERS = ("title", "h1", "title>>h1", "العنوان", "عنوان المقال", "عنوان الصفحة")
+LANGUAGE_HEADERS = ("language", "lang", "اللغة")
+LANGUAGE_NAMES = {
+    "ar": ("ar", "arabic", "عربي", "العربية", "عربية"),
+    "en": ("en", "english", "انجليزي", "الانجليزية", "انجلش"),
+}
 REFERENCE_PREFIX = "reference"
 MIN_HEADER_CELLS = 2
 HEADER_NOTE = re.compile(r"\([^)]*\)")  # "Main Keyword (EMQ)" is read as "Main Keyword"
@@ -34,6 +44,9 @@ HEADER_NOTE = re.compile(r"\([^)]*\)")  # "Main Keyword (EMQ)" is read as "Main 
 SCHEMELESS_URL = re.compile(r"^(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?/\S*$", re.IGNORECASE)
 DOC_LINK = re.compile(r"https?://docs\.google\.com/document/\S+")
 LIST_SPLIT = re.compile(r"[|,،;\n\r]+")
+# A search volume written after a keyword: "kw (20)", "kw (1,200)", "kw (2k)".
+VOLUME_NOTE = re.compile(r"[ \t]*\(\s*\d[\d.,]*\s*[kK]?\s*\)(?=[ \t]*(?:[|,،;\n\r]|\Z))")
+NO_KEYWORD = re.compile(r"^\s*[—–-]")  # "— no keywords yet": a dash first means the cell holds no keyword
 REF_SPLIT = re.compile(r"[\s|,،;]+")
 
 
@@ -49,6 +62,7 @@ class SheetRow:
     references: tuple[str, ...]
     marked_existing: bool
     notes: dict[str, str]
+    title: str = ""
 
 
 @dataclass(frozen=True)
@@ -58,6 +72,9 @@ class _Columns:
     secondary: int | None
     reference: int | None
     headers: tuple[str, ...]
+    title: int | None = None
+    language: int | None = None
+    combined: bool = False  # the keywords cell holds the main keyword first, then the secondaries
 
 
 def _split(value: str, pattern: re.Pattern, exclude: str = "") -> tuple[str, ...]:
@@ -91,18 +108,56 @@ def _columns(grid: list[list[str]]) -> tuple[int, _Columns | None]:
     for index, row in enumerate(grid):
         if sum(1 for cell in row if cell) < MIN_HEADER_CELLS:
             continue
-        headers = [_header_key(cell) for cell in row]
-        main = _find(headers, MAIN_HEADERS)
-        if main is None:
-            return index, None
-        reference = next((i for i, h in enumerate(headers) if h.startswith(REFERENCE_PREFIX)), None)
-        return index, _Columns(main, _find(headers, CLUSTER_HEADERS), _find(headers, SECONDARY_HEADERS), reference,
-                               tuple(row))
+        return index, _column_map([_header_key(cell) for cell in row], tuple(row))
     return len(grid), None
+
+
+def _column_map(headers: list[str], original: tuple[str, ...]) -> _Columns | None:
+    """The columns of a header row. Without a main-keyword column, a content plan (a title column and a
+    keywords column) reads its main keyword as the first one of the keywords cell; anything else: None.
+    Only a content plan gets a title and a language column: a sheet with a main-keyword column reads as before."""
+    main, secondary = _find(headers, MAIN_HEADERS), _find(headers, SECONDARY_HEADERS)
+    title = _find(headers, TITLE_HEADERS)
+    combined = main is None and secondary is not None and title is not None
+    if main is None and not combined:
+        return None
+    reference = next((i for i, h in enumerate(headers) if h.startswith(REFERENCE_PREFIX)), None)
+    plan = (title, _find(headers, LANGUAGE_HEADERS), True) if combined else (None, None, False)
+    return _Columns(secondary if combined else main, _find(headers, CLUSTER_HEADERS), secondary, reference,
+                    original, *plan)
 
 
 def _cell(row: list[str], index: int | None) -> str:
     return row[index] if index is not None and index < len(row) else ""
+
+
+def _keyword_list(value: str, exclude: str = "") -> tuple[str, ...]:
+    """The keywords of a cell, search volumes dropped; none when the cell starts with a dash."""
+    cleaned = VOLUME_NOTE.sub("", value)
+    return () if NO_KEYWORD.match(cleaned) else _split(cleaned, LIST_SPLIT, exclude)
+
+
+def _keywords(row: list[str], cols: _Columns) -> tuple[str, tuple[str, ...]]:
+    """The row's main keyword ("" when it has none) and its secondaries. Search volumes and dash cells are read
+    only in a content plan's keywords cell; a main-keyword column is taken as written."""
+    if cols.combined:
+        found = _keyword_list(_cell(row, cols.main))
+        return (found[0], found[1:]) if found else ("", ())
+    main = _cell(row, cols.main)
+    return main, _split(_cell(row, cols.secondary), LIST_SPLIT, main)
+
+
+def _language_of(value: str) -> str:
+    """The language code a language cell names ("عربي" -> "ar"); "" when it names none we know."""
+    key = normalize_text(value)
+    return next((code for code, names in LANGUAGE_NAMES.items() if key in {normalize_text(n) for n in names}), "")
+
+
+def _other_language(row: list[str], cols: _Columns, language: str) -> str:
+    """The row's language cell when it names a known language other than `language`, else ""."""
+    cell = _cell(row, cols.language).strip()
+    code = _language_of(cell) if language and cell else ""
+    return cell if code and code != language.lower() else ""
 
 
 def web_address(text: str) -> str:
@@ -131,7 +186,7 @@ def _linked(text: str, link: str) -> str:
 def _cells_to_classify(row: list[str], links: list[str], cols: _Columns) -> list[tuple[int, str]]:
     """(column, value) of every cell that may hold the URL, doc, marker or a note: the cells outside the
     keyword columns (a linked label as its target) and the link on the main keyword cell."""
-    keyword_columns = {cols.main, cols.cluster, cols.secondary, cols.reference}
+    keyword_columns = {cols.main, cols.cluster, cols.secondary, cols.reference, cols.title}
     main_link = _cell(links, cols.main)
     found = [(cols.main, main_link)] if main_link else []
     return found + [(index, _linked(cell, _cell(links, index))) for index, cell in enumerate(row)
@@ -161,14 +216,14 @@ def _classify(row: list[str], links: list[str], cols: _Columns, domain: str, mar
 def _build(tab: str, number: int, cells: tuple[list[str], list[str]], cols: _Columns, cluster: str, domain: str,
            marker: tuple[str, ...]) -> SheetRow:
     row, links = cells
-    main = _cell(row, cols.main)
+    main, secondary = _keywords(row, cols)
     found = _classify(row, links, cols, domain, marker)
     references = _linked(_cell(row, cols.reference), _cell(links, cols.reference))
     return SheetRow(
-        tab=tab, row=number, main_keyword=main, secondary=_split(_cell(row, cols.secondary), LIST_SPLIT, main),
+        tab=tab, row=number, main_keyword=main, secondary=secondary,
         cluster=cluster, url=found["url"], client_doc=found["doc"],
         references=_split(references, REF_SPLIT), marked_existing=found["existing"],
-        notes=found["notes"],
+        notes=found["notes"], title=_cell(row, cols.title).strip(),
     )
 
 
@@ -179,7 +234,7 @@ def _merge_rows(first: SheetRow, later: SheetRow) -> tuple[SheetRow, bool]:
     merged = replace(
         first, secondary=_merge(first.secondary, later.secondary),
         references=_merge(references, later.references), url=first.url or later.url,
-        client_doc=first.client_doc or later.client_doc,
+        client_doc=first.client_doc or later.client_doc, title=first.title or later.title,
         marked_existing=first.marked_existing or later.marked_existing)
     return merged, clash
 
@@ -193,15 +248,16 @@ def _has_page_content(row: list[str], links: list[str], cols: _Columns, domain: 
 
 def _skip_reason(row: list[str], links: list[str], cols: _Columns, domain: str, marker: tuple[str, ...]) -> str:
     """Why a filled row gives no page; "" when it gives one or is not worth a report line (stray notes)."""
-    main = _cell(row, cols.main)
-    if web_address(main):
-        return f"الكلمة المفتاحية الرئيسية رابط ({main}) وليست كلمة بحث، تم تخطي الصف"
-    if not main and _has_page_content(row, links, cols, domain, marker):
+    cell = _cell(row, cols.main)
+    if web_address(cell):
+        return f"الكلمة المفتاحية الرئيسية رابط ({cell}) وليست كلمة بحث، تم تخطي الصف"
+    if not _keywords(row, cols)[0] and _has_page_content(row, links, cols, domain, marker):
         return "صف بلا كلمة مفتاحية رئيسية، تم تخطيه"
     return ""
 
 
-def _parse_tab(tab: str, sheet: SheetTab, domain: str, marker: tuple[str, ...]) -> tuple[list[SheetRow], list[str]]:
+def _parse_tab(tab: str, sheet: SheetTab, domain: str, marker: tuple[str, ...],
+               language: str = "") -> tuple[list[SheetRow], list[str]]:
     start, cols = _columns(sheet.cells)
     if cols is None:
         return [], [f"تبويب «{tab}»: لا يوجد عمود للكلمة المفتاحية الرئيسية (Topic / Page)، تم تخطي التبويب"]
@@ -214,10 +270,13 @@ def _parse_tab(tab: str, sheet: SheetTab, domain: str, marker: tuple[str, ...]) 
         cluster = _cell(row, cols.cluster) or cluster
         if not any(row):
             continue
-        main = _cell(row, cols.main)
-        if not main or web_address(main):
+        if not _keywords(row, cols)[0] or web_address(_cell(row, cols.main)):
             reason = _skip_reason(row, links, cols, domain, marker)
             report += [f"{tab}#{offset}: {reason}"] if reason else []
+            continue
+        other = _other_language(row, cols, language)
+        if other:
+            report.append(f"{tab}#{offset}: لغة الصف ({other}) غير لغة النيتش ({language})، تم تخطيه")
             continue
         rows.append(_build(tab, offset, (row, links), cols, cluster, domain, marker))
     return rows, report
@@ -260,15 +319,17 @@ def read_mastersheet(
     tabs: tuple[str, ...] = (),
     skip_tabs: tuple[str, ...] = DEFAULT_SKIP_TABS,
     existing_marker: tuple[str, ...] = DEFAULT_EXISTING_MARKER,
+    language: str = "",
     fetch: Callable[[str], bytes] | None = None,
 ) -> tuple[list[SheetRow], list[str]]:
-    """Rows of every selected tab (duplicates merged) and Arabic report lines for what was skipped or merged."""
+    """Rows of every selected tab (duplicates merged) and Arabic report lines for what was skipped or merged.
+    With `language` (a niche's language code), rows whose language column names another language are skipped."""
     grids = load_tabs(source, fetch)
     names, report = _select(grids, tabs, skip_tabs)
     marker = tuple(m.strip().lower() for m in existing_marker)
     rows: list[SheetRow] = []
     for name in names:
-        tab_rows, tab_report = _parse_tab(name, grids[name], domain, marker)
+        tab_rows, tab_report = _parse_tab(name, grids[name], domain, marker, language)
         rows.extend(tab_rows)
         report.extend(tab_report)
     merged, merge_report = _dedupe(rows)

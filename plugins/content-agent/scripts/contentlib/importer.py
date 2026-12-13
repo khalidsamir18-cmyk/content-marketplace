@@ -55,7 +55,8 @@ def _page(row: SheetRow, niche: Niche, secondary_of: list[str]) -> dict:
         "page_ref": page_ref(row), "tab": row.tab, "row": row.row, "main_keyword": row.main_keyword,
         "secondary": list(row.secondary), "cluster": row.cluster, "pillar": row.tab,
         "page_role": page_role(row, niche), "url": row.url, "url_kind": _url_kind(row),
-        "client_doc": row.client_doc, "references": list(row.references), "notes": dict(row.notes), **marked,
+        "client_doc": row.client_doc, "references": list(row.references), "notes": dict(row.notes),
+        "title": row.title, **marked,
     }
 
 
@@ -145,6 +146,7 @@ def run(niche: Niche, source: str, tabs: tuple[str, ...] = (), *, replace: bool 
     if not replace:
         _refuse_hand_made_rows(niche)
     rows, notes = read_mastersheet(source, niche.domain, tabs=tabs, skip_tabs=niche.skip_tabs,
+                                   language=niche.language_code,
                                    existing_marker=niche.existing_marker)
     kept, skipped = _split_skipped(rows, niche)
     if not kept:

@@ -106,7 +106,7 @@ def test_facts_are_listed_and_never_asked(tmp_path):
     result = questions.for_page(niche, page_of(niche, status="needs_rewrite"), data_with(current_page=current))
     assert result["update"] is True
     facts = result["facts"]
-    assert set(facts) == {"length", "format", "outline_from", "paa", "fanout", "snippet", "current_page"}
+    assert set(facts) == {"length", "format", "outline_from", "paa", "fanout", "snippet", "current_page", "sheet"}
     assert facts["length"]["median"] == 900 and facts["paa"] == ["ما فضلها؟"]
     assert facts["fanout"][0]["query"] == "متى تقرأ سورة الملك؟" and facts["current_page"] == current
     assert facts["snippet"]["shape"] == "paragraph" and facts["outline_from"] == "current_page"

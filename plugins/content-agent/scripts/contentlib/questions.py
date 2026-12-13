@@ -5,7 +5,7 @@ a suggestion and where it comes from. Task 14 turns the lists of several pages i
 """
 from __future__ import annotations
 
-from contentlib import brief_recheck, currentpage, fanout
+from contentlib import brief_recheck, currentpage, fanout, sheetfacts
 from contentlib import writing_standards as ws
 from contentlib.errors import UserFixableError
 from contentlib.formats import MONEY_ROLE, template_for_page
@@ -101,12 +101,13 @@ def _outline_from(data: dict) -> str:
     return OUTLINE_SERP if data.get("common_headings") else OUTLINE_FORMAT
 
 
-def _facts(niche: Niche, page_id: str, data: dict | None) -> dict:
+def _facts(niche: Niche, page: dict, data: dict | None) -> dict:
     found = data or {}
     serp = found.get("serp") or {}
     return {"length": found.get("length"), "format": found.get("format"), "outline_from": _outline_from(found),
-            "paa": list(serp.get("paa") or []), "fanout": fanout.load(niche, page_id),
-            "snippet": serp.get("snippet"), "current_page": found.get("current_page")}
+            "paa": list(serp.get("paa") or []), "fanout": fanout.load(niche, page["id"]),
+            "snippet": serp.get("snippet"), "current_page": found.get("current_page"),
+            "sheet": sheetfacts.for_page(niche, page)}
 
 
 def for_page(niche: Niche, page: dict, data: dict | None) -> dict:
@@ -116,4 +117,4 @@ def for_page(niche: Niche, page: dict, data: dict | None) -> dict:
     if ws.is_seo_acuity(niche):
         asked = [*asked, _question(_TONE, options=ws.TONES)]
     return {"page_id": page["id"], "page_role": page.get("page_role") or "informational",
-            "update": currentpage.is_rewrite(page), "facts": _facts(niche, page["id"], data), "questions": asked}
+            "update": currentpage.is_rewrite(page), "facts": _facts(niche, page, data), "questions": asked}
