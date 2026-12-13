@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from contentlib import currentpage, draftfmt, mapio, media
+from contentlib import currentpage, docsformat, draftfmt, mapio, media
 from contentlib.errors import UserFixableError
 from contentlib.niche import Niche
 from contentlib.review import passed_sha
@@ -55,8 +55,9 @@ def _with_update_line(text: str, url: str) -> str:
     return f"{opening}{front}{closing}{UPDATE_LINE} {url}\n\n{body.lstrip()}"
 
 
-def _with_boxes(niche: Niche, text: str) -> str:
-    """The niche's HTML CTA box (`cta_box`) in place of every `[CTA box]` line; unchanged without the setting."""
+def _with_boxes(niche: Niche, text: str, as_code: bool = False) -> str:
+    """The niche's HTML CTA box (`cta_box`) in place of every `[CTA box]` line; unchanged without the setting.
+    `as_code` puts the box in an HTML code block (a Google Doc shows the code to copy, not the rendered box)."""
     if not niche.cta_box or not media.count_boxes(text):
         return text
     html = read_text(niche.root / niche.cta_box)
@@ -65,7 +66,8 @@ def _with_boxes(niche: Niche, text: str) -> str:
             f"niche.md: cta_box points to {niche.cta_box}, which does not exist. "
             "Put the client's HTML CTA box in that file or fix the path, then export again."
         )
-    return media.replace_boxes(text, html.strip())
+    box = html.strip()
+    return media.replace_boxes(text, f"```html\n{box}\n```" if as_code else box)
 
 
 def _published_urls(data: dict) -> dict[str, str]:
@@ -90,9 +92,8 @@ def _require_reviewed_draft(niche: Niche, page_id: str) -> None:
         )
 
 
-def export_page(niche: Niche, page_id: str) -> tuple[Path, list[str]]:
-    """Write exports/<id>.md: no section markers, `page:` links turned into live URLs.
-    Returns the file and the ids of linked pages that are not published yet."""
+def _exportable(niche: Niche, page_id: str) -> tuple[dict, dict, str]:
+    """The map, the page and the draft of a page whose review passed; refuses any other page."""
     data = mapio.load_map(niche.paths.topical_map)
     page = _page_or_fail(data, page_id)
     if page["status"] not in EXPORTABLE_STATUSES:
@@ -103,14 +104,37 @@ def export_page(niche: Niche, page_id: str) -> tuple[Path, list[str]]:
     text = _read_draft(niche, page_id)
     split_front_matter(text, f"drafts/{page_id}.md")
     _require_reviewed_draft(niche, page_id)
-    clean = _with_boxes(niche, draftfmt.strip_section_markers(text))
+    return data, page, text
+
+
+def _render(niche: Niche, data: dict, page: dict, text: str, boxes_as_code: bool = False) -> tuple[str, list[str]]:
+    """The draft ready to paste: no section markers, the CTA boxes in, `page:` links turned into live URLs."""
+    clean = _with_boxes(niche, draftfmt.strip_section_markers(text), boxes_as_code)
     resolved, unresolved = draftfmt.resolve_page_links(clean, _published_urls(data))
     if page["status"] == "published" and page.get("url"):
         resolved = _with_url(resolved, page["url"])
     if currentpage.is_rewrite(page) and (page.get("url") or page.get("existing_url")):
         resolved = _with_update_line(resolved, page.get("url") or page["existing_url"])
+    return resolved, unresolved
+
+
+def export_page(niche: Niche, page_id: str) -> tuple[Path, list[str]]:
+    """Write exports/<id>.md: no section markers, `page:` links turned into live URLs.
+    Returns the file and the ids of linked pages that are not published yet."""
+    data, page, text = _exportable(niche, page_id)
+    resolved, unresolved = _render(niche, data, page, text)
     target = niche.paths.export(page_id)
     write_text(target, resolved)
+    return target, unresolved
+
+
+def export_docs(niche: Niche, page_id: str) -> tuple[Path, list[str]]:
+    """Write exports/<id>.docs.md, the version a Google Doc gets: the editor's table, then the article with each
+    CTA box as HTML code to copy. Returns the file and the ids of linked pages that are not published yet."""
+    data, page, text = _exportable(niche, page_id)
+    resolved, unresolved = _render(niche, data, page, text, boxes_as_code=True)
+    target = niche.paths.exports / f"{page_id}{docsformat.DOCS_SUFFIX}"
+    write_text(target, docsformat.docs_text(resolved, page.get("main_keyword") or ""))
     return target, unresolved
 
 
