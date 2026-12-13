@@ -91,11 +91,11 @@ one short sales paragraph
 [image: marketing visual]
 
 <!-- section: conclusion -->
-## conclusion heading
+## Conclusion            (Arabic: ## الخاتمة)
 recap, the Take Away message (what the reader leaves with), main keyword again
 
 <!-- section: faq -->
-## FAQ heading
+## Frequently Asked Questions About <the topic>     (Arabic: ## الأسئلة الشائعة حول <الموضوع>)
 ### Question?
 Direct answer first (at most 4 lines)
 
@@ -119,6 +119,31 @@ Direct answer first (at most 4 lines)
 
 ## 4. Headings
 
+The review checks every rule of this section on every heading (H1 to H4) and sends the draft back with
+the heading and its fix. These rules beat the wording of the brief's outline and any heading instruction in
+niche.md (for example "put the video under an H3"): keep the meaning, fix the form.
+
+- **No colon and no dash that splits a heading.** Wrong: "Ikhfa for Kids: A Simple Guide", "الوضوء: أحكامه",
+  "Weeks 1-2 Sounds", "Rules - Examples". Right: "Ikhfa for Kids With the 15 Letters", "أحكام الوضوء",
+  "Weeks 1 and 2 Focus on Sounds". A compound word keeps its hyphen (Step-by-Step, 1-to-1, 5-Day,
+  al-Ikhlas) and a verse reference keeps its colon (Quran 56:79). Every heading reads as one natural
+  sentence.
+- **Numbers in a heading are written `1.`**, never `1-` (Arabic lists in the text keep `1- `), and never
+  after a label: no "Step 1", "Lesson 2", "الخطوة الأولى" before the step.
+- **A how-to's steps are numbered H2s** (`## 1. …`, `## 2. …`) from the first H2 after the intro; the
+  how-to format spells it out. In any other article, steps stay inside their section, as a list or as
+  H3s written `### 1. …`.
+- **No heading above a video or a CTA box.** Only the hard CTA block has a heading.
+- **The closing headings are fixed:** the conclusion is "Conclusion" ("الخاتمة"); the FAQ is "Frequently
+  Asked Questions About …" with the article's topic ("الأسئلة الشائعة حول …").
+- **6 to 9 H2s in the body** (the hard CTA, conclusion, FAQ and sources do not count). A how-to with more
+  steps may pass 9. Every major point is an H2: an H2 with more than 5 H3s gets a warning.
+- **English only:** every heading in Title Case ("How to Use Transliteration Without the Risk": small words
+  such as a, an, the, and, of, to, in, on, for, with stay lower case inside the heading). A heading that
+  starts with How, What, Why, When, Where, Which or Who is a real question ending in "?", or a plain
+  statement ("How the Quran Was Compiled" → "How Was the Quran Compiled?"); "How to …" is fine.
+- **A niche that is not Arabic:** Arabic letters in a heading are written by their names ("The Arabic Root
+  Dal Ba Ra", not "د ب ر"); the letters themselves go in the text.
 - One H1. Never skip a level. The main keyword is in the H1 and in the first H2 (the first section right
   after the intro); with one keyword the section headings are H2s; with several keywords each keyword
   gets its own H2 and the headings under it are H3s.
@@ -133,6 +158,11 @@ Direct answer first (at most 4 lines)
 - Every heading is a self-explaining signpost with the topic term or a close variant, literal and without
   metaphor: "A Journey Worth Taking" is wrong, "How This Course Is Structured" is right. The headings alone
   must tell the whole story.
+- **A steps article (numbered step H2s):** a secondary keyword that fits no step and no supporting H2 may
+  sit in an H3 or an FAQ question instead, with the first paragraph under it containing it.
+- **A question keyword reads naturally:** "how to teach quran to toddlers" is placed when its words after
+  the question frame ("teach quran to toddlers") are there, so "1. Prepare What You Need Before You Teach
+  Quran to Toddlers" carries it. Keep the exact phrase for the SEO title, the meta description and the H1.
 
 ## 5. Writing for search, AI retrieval and snippets
 
@@ -203,7 +233,7 @@ Apply only the module of the brief's `article_type`; the format template spells 
   is wrong, "رحلة عمرة فاخرة لمكة والمدينة" is right), the reader addressed respectfully (أنتَ or أنتِ, or
   neutral phrasing for a mixed audience). **Number steps by hand**, as text lines `1- `, `2- `, never a
   markdown `1. ` list, so the publisher's editor does not reformat them.
-- **English:** plain English, second person, active voice, sentence-case headings.
+- **English:** plain English, second person, active voice, Title Case headings (section 4).
 - Allowed markers, and only these: `[image: ...]`, `[infographic: ...]`, `[customer review screenshot]`,
   `[CTA button placeholder]`, `[product/service]`. Put `[image: ...]` at each CTA and at 2-3 illustrative
   spots; add `[infographic: ...]` or `[customer review screenshot]` where it lifts engagement and the
@@ -231,6 +261,9 @@ input lacks data (no source for a figure), fix it by explaining the mechanism, n
 **Structure**
 - [ ] Blueprint order exact: Take Away present, hard CTA before the conclusion, FAQ after it, Sources (if any) last.
 - [ ] One H1, no skipped levels, a bridge paragraph under every H2 that has H3s.
+- [ ] No colon or splitting dash in any heading; numbers as `1.`; no "Step 1" label; a how-to's steps are
+  numbered H2s; no heading above a video or CTA box; "Conclusion" and "Frequently Asked Questions About …"
+  (or their Arabic forms); 6-9 body H2s; English headings in Title Case.
 - [ ] Every heading on its own line with its answer in a separate paragraph, FAQs included; headings are signposts.
 - [ ] Every section has its `<!-- section: id -->` marker.
 

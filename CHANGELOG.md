@@ -1,5 +1,31 @@
 # Changelog
 
+## Heading rules from the team's review (2026-12-13)
+
+Under `seo-acuity` only; the `default` profile and strict client templates are unchanged.
+
+- **A new review check, `standards_headings`:** no colon and no dash that splits a heading (compounds such
+  as Step-by-Step and verse references such as 56:79 are fine), numbers written `1.` with no "Step 1" label,
+  no heading above a video or a CTA box, the conclusion named "Conclusion" ("الخاتمة"), the FAQ named
+  "Frequently Asked Questions About …" with the topic ("الأسئلة الشائعة حول …"), 6 to 9 body H2s (more
+  when they are numbered steps; hubs keep their own count), and a warning for an H2 with more than 5 H3s.
+  English niches add Title Case and real questions for How/What headings; a non-Arabic niche names Arabic
+  letters.
+- **A how-to's steps are numbered H2s:** `## 1. …`, `## 2. …` from the first H2 after the intro. The format
+  check reads the run of steps as one section (`numbered_h2: true`, `min_numbered_h2`), and a run of three
+  numbered H2s counts as the featured-snippet list. In such an article a secondary keyword that fits no
+  H2 may sit in an H3 or an FAQ question.
+- **`brief check`** applies the same text rules to the brief's title, outline and hard CTA heading, and
+  asks a how-to outline for its steps as numbered level-2 items. Briefs approved before are not re-checked;
+  the writer follows the new rules where an older outline differs. Drafts still in review are sent back
+  when a heading breaks a rule.
+- **English headings are Title Case** (was sentence case).
+- **A question keyword counts without its frame:** the keyword-placement checks (H1, intro, first H2 and the
+  paragraph under it, secondary keywords, conclusion, answer-first, the snippet paragraph) also accept the
+  keyword without a leading "how to", "what is", "can you", "كيف", "ما هو" and the like, so a step heading
+  can read naturally. This only widens what passes.
+- **Heading rules beat niche.md and the outline's wording**: the writer keeps the meaning and fixes the form.
+
 ## The team's writing guide in the seo-acuity standards (2026-12-09)
 
 - **Keywords in their H2 and under it:** the first paragraph under the first H2 must hold the main

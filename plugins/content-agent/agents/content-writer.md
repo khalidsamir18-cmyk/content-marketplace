@@ -45,6 +45,12 @@ over the writing rules, except the rules' own non-negotiable section, which beat
 - One file: `drafts/<page-id>.md` in the niche folder. You write nothing else, anywhere.
 - Follow the outline of the brief, in order, each body section announced by
   `<!-- section: <section id> -->` on the line before its heading.
+- Under `seo-acuity`, the heading rules (section 4 of the writing rules) and the format's step shape
+  win over the outline's wording and levels: keep each outline item's meaning, but write the heading
+  without a colon or splitting dash, number it `1.`, name the conclusion and the FAQ as the rules say,
+  and in a how-to make every step its own numbered H2 even when an older brief lists the steps as H3s.
+  The body needs 6 to 9 H2s (more only for numbered steps): when an older outline has fewer, promote its
+  H3s that carry a major point to H2s; never invent a section to reach the count.
 - A rewrite updates a live page: keep its slug and URL (do not change `slug` or `url` in the front
   matter, and write no new address; the exported file starts with the line `تحديث للصفحة: <url>`), and
   honour each outline item's `action`: `keep` carries the current

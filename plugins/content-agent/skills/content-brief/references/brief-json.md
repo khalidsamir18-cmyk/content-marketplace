@@ -83,7 +83,15 @@ Rows that depend on the niche's `niche.md` front matter:
 | `source_content` | list | files under the niche's `sources/`, URLs or notes of the client's own material; empty is a warning | ask the person |
 
 The format's required sections must include `hard_cta`, `conclusion` and `faq`; give each an outline
-item. The rendered brief names the writing rules file (`plugin: ...`) and shows the plan, the
+item.
+
+Every heading the brief proposes (`title`, each outline `text`, `conversion.hard_cta_heading`) follows the
+heading rules of the writing rules (section 4), and `brief check` fails a brief that breaks one: no colon
+and no dash that splits the heading, numbers written `1.` with no "Step 1" label, the conclusion item is
+"Conclusion" ("الخاتمة"), the FAQ item is "Frequently Asked Questions About …" with the topic
+("الأسئلة الشائعة حول …"), English headings in Title Case, Arabic letters named in a non-Arabic niche.
+A how-to lists every step as its own level-2 item tagged `section: "steps"`, numbered `1. …`, `2. …` in
+order, at least three, before the supporting sections; a step's parts may follow it as level-3 items. The rendered brief names the writing rules file (`plugin: ...`) and shows the plan, the
 conversion map and the terms.
 
 ## Recommended (a warning when missing)
@@ -110,7 +118,7 @@ conversion map and the terms.
 ```json
 {
   "page_id": "fadl-surat-al-kahf",
-  "title": "فضل سورة الكهف يوم الجمعة: ما صح فيه وما لم يصح",
+  "title": "فضل سورة الكهف يوم الجمعة وما صح فيه",
   "meta_title": "فضل سورة الكهف يوم الجمعة وما صح فيه",
   "meta_description": "ما ثبت في فضل قراءة سورة الكهف يوم الجمعة، ووقت قراءتها، ودرجة الأحاديث الواردة فيها بمصادرها.",
   "main_keyword": "فضل سورة الكهف",
@@ -126,7 +134,7 @@ conversion map and the terms.
   "outline": [
     {"level": 2, "text": "ما الذي صح في فضل سورة الكهف؟", "section": "subtopics", "notes": "الأحاديث مع درجتها"},
     {"level": 3, "text": "النور ما بين الجمعتين", "section": "subtopics", "notes": ""},
-    {"level": 2, "text": "أسئلة شائعة", "section": "faq", "notes": "من PAA"}
+    {"level": 2, "text": "الأسئلة الشائعة حول فضل سورة الكهف", "section": "faq", "notes": "من PAA"}
   ],
   "must_cover": {
     "subtopics": [{"id": "st1", "label": "النور بين الجمعتين", "terms": ["النور", "ما بين الجمعتين"]}],
