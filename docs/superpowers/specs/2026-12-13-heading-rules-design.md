@@ -24,7 +24,9 @@ New, all languages:
 3. No `Step N` / `Lesson N` / `الخطوة` / `الدرس` label before a step heading.
 4. How-to articles: every step is its own H2, numbered `1.`, `2.`, `3.` in order, from the first body H2.
    Supporting sections (mistakes, special cases) follow as unnumbered H2s, then the hard CTA, the
-   conclusion and the FAQ. Steps inside another type of article stay H3s under their section, numbered `1.`.
+   conclusion and the FAQ. The CTA box and the videos sit where they sit in every article, even between two
+   step H2s. Steps inside another type of article stay H3s under their section, numbered `1.`, and nothing
+   comes between two H3 steps: the CTA box and the video go after the last one (the person's correction).
 5. No heading above a video or a CTA box. Only the hard CTA has a heading.
 6. The conclusion heading is `Conclusion` (Arabic: `الخاتمة`).
 7. The FAQ heading names the topic: `Frequently Asked Questions About …` (Arabic: `الأسئلة الشائعة حول …`
@@ -36,8 +38,13 @@ New, all languages:
 New, English niches only:
 
 10. Title Case in every heading.
-11. A heading that starts with How / What / Why / When / Where / Which / Who is a real question with `?`,
-    or a plain statement. "How to …" and other "<wh-word> to …" forms are allowed.
+
+New, English and Arabic (the person's correction, 2026-12-13):
+
+11. A heading that starts with a question word is a real question (`?` / `؟`), or a statement worded
+    otherwise. English: How / What / Why / When / Where / Which / Who ("How to …", "How-To …" and other
+    "<wh-word> to …" forms are allowed). Arabic: كيف، ما، ماذا، لماذا، متى، أين، هل، كم ("كيفية …" and
+    "طريقة …" are statements; "من" and "أي" are left out, they also mean "from" and "any").
 
 New, niches whose language is not Arabic:
 

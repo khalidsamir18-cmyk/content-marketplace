@@ -131,18 +131,21 @@ niche.md (for example "put the video under an H3"): keep the meaning, fix the fo
 - **Numbers in a heading are written `1.`**, never `1-` (Arabic lists in the text keep `1- `), and never
   after a label: no "Step 1", "Lesson 2", "الخطوة الأولى" before the step.
 - **A how-to's steps are numbered H2s** (`## 1. …`, `## 2. …`) from the first H2 after the intro; the
-  how-to format spells it out. In any other article, steps stay inside their section, as a list or as
-  H3s written `### 1. …`.
+  how-to format spells it out; the CTA box and the video sit at their usual places, even between two step
+  H2s. In any other article, steps stay inside their section, as a list or as H3s written `### 1. …`, and
+  nothing comes between two H3 steps: the CTA box and the video go after the last one.
 - **No heading above a video or a CTA box.** Only the hard CTA block has a heading.
 - **The closing headings are fixed:** the conclusion is "Conclusion" ("الخاتمة"); the FAQ is "Frequently
   Asked Questions About …" with the article's topic ("الأسئلة الشائعة حول …").
 - **6 to 9 H2s in the body** (the hard CTA, conclusion, FAQ and sources do not count). A how-to with more
   steps may pass 9. Every major point is an H2: an H2 with more than 5 H3s gets a warning.
+- **Every language:** a heading that starts with a question word (How, What, Why, When, Where, Which, Who;
+  in Arabic كيف، ما، ماذا، لماذا، متى، أين، هل، كم) is a real question ending in "?" ("؟"), or is rewritten
+  as a statement that does not start with it ("كيف تحفظ سورة يس" → "كيف تحفظ سورة يس؟" or "طريقة حفظ
+  سورة يس"; "How the Quran Was Compiled" → "How Was the Quran Compiled?"). "How to …" and "How-To …" are
+  fine.
 - **English only:** every heading in Title Case ("How to Use Transliteration Without the Risk": small words
-  such as a, an, the, and, of, to, in, on, for, with stay lower case inside the heading). A heading that
-  starts with How, What, Why, When, Where, Which or Who is a real question ending in "?", or is rewritten
-  as a plain statement that does not start with that word ("How the Quran Was Compiled" → "How Was the
-  Quran Compiled?" or "The Compilation of the Quran"); "How to …" and "How-To …" are fine.
+  such as a, an, the, and, of, to, in, on, for, with stay lower case inside the heading).
 - **A niche that is not Arabic:** Arabic letters in a heading are written by their names ("The Arabic Root
   Dal Ba Ra", not "د ب ر"); the letters themselves go in the text.
 - One H1. Never skip a level. The main keyword is in the H1 and in the first H2 (the first section right

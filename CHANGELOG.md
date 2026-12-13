@@ -9,9 +9,11 @@ Under `seo-acuity` only; the `default` profile and strict client templates are u
   no heading above a video or a CTA box, the conclusion named "Conclusion" ("الخاتمة"), the FAQ named
   "Frequently Asked Questions About …" with the topic ("الأسئلة الشائعة حول …"), 6 to 9 body H2s (more
   when they are numbered steps; hubs keep their own count), and a warning for an H2 with more than 5 H3s.
-  English niches add Title Case and real questions for How/What headings; a non-Arabic niche names Arabic
-  letters.
-- **A how-to's steps are numbered H2s:** `## 1. …`, `## 2. …` from the first H2 after the intro. The format
+  A heading that opens with a question word (How, What …; كيف، ما، هل …) is a real question or worded
+  otherwise, in English and Arabic. English niches add Title Case; a non-Arabic niche names Arabic letters.
+  Steps written as H3s keep the CTA box and the video out from between them.
+- **A how-to's steps are numbered H2s:** `## 1. …`, `## 2. …` from the first H2 after the intro; the CTA
+  box and the videos sit at their usual places, even between two step H2s. The format
   check reads the run of steps as one section (`numbered_h2: true`, `min_numbered_h2`), and a run of three
   numbered H2s counts as the featured-snippet list. In such an article a secondary keyword that fits no
   H2 may sit in an H3 or an FAQ question.

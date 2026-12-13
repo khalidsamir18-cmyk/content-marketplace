@@ -67,8 +67,9 @@ a short task gets more steps or a special-case section, never filler.
 
 Supporting sections come after the last step as unnumbered H2s: common_mistakes (the errors people
 actually make and how to avoid or undo each one, each tied to a step number) and any special case the
-brief's outline asks for. Practitioner knowledge is welcome; invented anecdotes are not. Nothing
-interrupts the run of steps: no CTA box, video or other H2 between two steps.
+brief's outline asks for. Practitioner knowledge is welcome; invented anecdotes are not. No other H2
+sits between two steps. The mid-article CTA box and the video go where they go in every article (at the
+end of a body section, with no heading above them), even when that section is a step.
 
 Soft CTAs: two or three light mentions of the client's offer inside the steps or the mistakes (for
 example where a step is easier with the client's service), written as help, not an ad.
@@ -82,7 +83,8 @@ sources_section is true.
 
 Common failures: steps written as H3s or as a list under one H2; "Step 1:" headings; steps that bundle
 several actions; steps without a result; requirements the reader only discovers at step four; a how-to
-that is really an essay about why; a CTA box between two steps; a hard CTA placed after the conclusion.
+that is really an essay about why; an unnumbered H2 between two steps; a hard CTA placed after the
+conclusion.
 
 Mark each section with `<!-- section: id -->` on the line before its heading (the steps once, before
 step 1).

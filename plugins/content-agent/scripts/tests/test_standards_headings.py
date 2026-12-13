@@ -107,8 +107,22 @@ def test_title_case_names_the_words_to_capitalize():
     assert dict(standards_headings.heading_issues("Khatm dua: what to say", "en"))["title_case"] == "dua, what, say"
 
 
-def test_arabic_niches_skip_the_english_rules():
-    assert codes("ما هو التدبر وكيف نمارسه", "ar") == []
+def test_arabic_niches_skip_title_case():
+    assert codes("ما هو التدبر وكيف نمارسه؟", "ar") == []
+
+
+@pytest.mark.parametrize("text", ["كيف تحفظ سورة يس", "ما هو التدبر", "هل يجوز قراءة القرآن بدون وضوء",
+                                  "لماذا نتعلم التجويد", "متى يبدأ الطفل الحفظ", "كم يستغرق حفظ جزء عم",
+                                  "أين تقرأ سورة الكهف", "ماذا تفعل بعد الختم"])
+def test_an_arabic_heading_that_starts_with_a_question_word_is_a_real_question(text):
+    assert "question" in codes(text, "ar")
+
+
+@pytest.mark.parametrize("text", ["كيف تحفظ سورة يس؟", "كيفية حفظ سورة يس", "طريقة حفظ سورة يس",
+                                  "من الحفظ إلى الإتقان", "أي طفل يقدر يتعلم التجويد", "1. ابدأ بالاستماع",
+                                  "ما هو التدبر?"])
+def test_arabic_statements_and_real_questions_pass(text):
+    assert "question" not in codes(text, "ar")
 
 
 @pytest.mark.parametrize("language", ["en", "fr"])
@@ -398,3 +412,38 @@ def test_the_question_message_says_a_statement_must_not_start_with_the_question_
 def test_the_faq_topic_ignores_apostrophes(en_niche):
     brief = {"main_keyword": "quran for kids"}
     assert standards_headings.faq_heading_ok("Frequently Asked Questions About the Qur'an", brief, "en")
+
+
+# ------------------------------------------------------------------ the CTA box and the video between steps
+
+def test_h2_steps_may_be_separated_by_the_cta_box_and_a_video(en_niche):
+    media = (f"\n{filler(10, 5)}\n\n[CTA button placeholder]\n\n**See a Class:**\n\n{filler(20, 2)}\n\n"
+             "https://www.youtube.com/watch?v=ntcmLML1e8k\n")
+    assert run(en_niche, swap(step(3), step(3) + media))["status"] == checkresult.PASS
+
+
+H3_STEPS = f"""## How to Reflect Each Day
+{filler(20)}
+
+### 1. Read a Short Passage
+{filler(20, 1)}
+
+### 2. Ask Three Questions
+{filler(20, 2)}
+
+### 3. Write One Action
+{filler(20, 3)}
+"""
+
+
+@pytest.mark.parametrize("media", ["[CTA button placeholder]",
+                                   "**See a Class:**\n\nA short look.\n\nhttps://youtu.be/ntcmLML1e8k"])
+def test_nothing_comes_between_two_h3_steps(en_niche, media):
+    between = H3_STEPS.replace("### 2. Ask", f"{media}\n\n### 2. Ask")
+    found = missing(run(en_niche, swap(step(5), step(5) + between)))
+    assert "«1. Read a Short Passage»" in found and "H3" in found
+
+
+def test_the_cta_box_after_the_last_h3_step_is_fine(en_niche):
+    after = H3_STEPS + "\n[CTA button placeholder]\n"
+    assert run(en_niche, swap(step(5), step(5) + after))["status"] == checkresult.PASS

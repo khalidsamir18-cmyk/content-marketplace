@@ -41,6 +41,9 @@ _SPLIT_DASH = re.compile(r"\s[-–—]\s|[–—]|\d\s*-\s*\d")
 _ARABIC_ORDINAL = r"ال(?:أول|ثاني|ثالث|رابع|خامس|سادس|سابع|ثامن|تاسع|عاشر)[ةى]?"
 _STEP_LABEL = re.compile(rf"^\s*(?:(?:step|lesson)\s+\d+\b|(?:الخطوة|الدرس)\s+(?:\d+|{_ARABIC_ORDINAL})(?!\w))", re.I)
 _QUESTION_START = re.compile(r"^(?:how|what|why|when|where|which|who)\b(?!\s+to\b|-to\b)", re.I)
+# Arabic question words a heading may start with (normalized); "من" (from) and "أي" (any) are left out on purpose.
+ARABIC_QUESTION_WORDS = frozenset({"كيف", "ما", "ماذا", "لماذا", "متي", "اين", "هل", "كم"})
+QUESTION_MARKS = ("?", "؟")
 _ARABIC_LETTER = re.compile(r"[؀-ۿݐ-ݿࢠ-ࣿ]")
 _NUMBER_PREFIX = re.compile(r"^\s*\d+[.)]\s+")
 _WORD_EDGE = "\"'“”‘’()[]{},.;:!?…"
@@ -55,7 +58,8 @@ MESSAGES_AR = {
     "number_dash": "رقّم العنوان «1.» مش «1-»",
     "dash": "شيل الشرطة اللي بتقسم العنوان، والمدى زي «1-2» اكتبه بالكلام («1 and 2» أو «من 1 إلى 2»)",
     "step_label": "شيل «Step» أو «Lesson» أو «الخطوة» قبل الرقم واكتب العنوان «1. …»",
-    "question": "العنوان بيبدأ بـ How أو What: خلّيه سؤال بعلامة استفهام، أو جملة عادية مابتبدأش بالكلمة دي",
+    "question": "العنوان بيبدأ بكلمة سؤال (How أو What أو كيف أو ما …): خلّيه سؤال بعلامة استفهام، أو جملة عادية "
+                "مابتبدأش بالكلمة دي (زي «كيفية …» أو «طريقة …»)",
     "title_case": "اكتب العنوان Title Case، الكلمات دي تبدأ بحرف كبير: {detail}",
     "arabic_letters": "اكتب أسماء الحروف العربي بالحروف اللاتيني (مثل Dal Ba Ra) بدل الحروف نفسها",
 }
@@ -64,8 +68,8 @@ MESSAGES_EN = {
     "number_dash": "number the heading '1.', not '1-'",
     "dash": "drop the dash that splits the heading; write a range in words ('1 and 2')",
     "step_label": "drop 'Step', 'Lesson' or 'الخطوة' before the number and write '1. …'",
-    "question": "a heading that starts with How or What is a real question with '?', or a plain statement that "
-                "does not start with that word",
+    "question": "a heading that starts with a question word (How, What, كيف, ما …) is a real question with '?', "
+                "or a plain statement that does not start with that word",
     "title_case": "write it in Title Case; capitalize: {detail}",
     "arabic_letters": "write the Arabic letters by their names (Dal Ba Ra), not the letters",
 }
@@ -114,22 +118,29 @@ def _punctuation_issues(text: str) -> list[tuple[str, str]]:
     return issues
 
 
-def _english_issues(text: str) -> list[tuple[str, str]]:
+def _starts_with_question_word(bare: str, language: str) -> bool:
+    if language == ENGLISH:
+        return bool(_QUESTION_START.match(bare))
+    if language == ARABIC:
+        words = textutils.normalize_text(bare).split()
+        return bool(words) and words[0] in ARABIC_QUESTION_WORDS
+    return False
+
+
+def _question_issues(text: str, language: str) -> list[tuple[str, str]]:
+    """A heading that opens with a question word is a real question ('?' or '؟'), or a statement worded otherwise."""
     bare = _NUMBER_PREFIX.sub("", text).strip()
-    issues = []
-    if _QUESTION_START.match(bare) and not bare.endswith("?"):
-        issues.append(("question", ""))
-    misses = title_case_misses(bare)
-    if misses:
-        issues.append(("title_case", ", ".join(misses)))
-    return issues
+    if _starts_with_question_word(bare, language) and not bare.endswith(QUESTION_MARKS):
+        return [("question", "")]
+    return []
 
 
 def heading_issues(text: str, language: str) -> list[tuple[str, str]]:
     """(rule, detail) for every text rule the heading breaks."""
-    issues = _punctuation_issues(text)
+    issues = _punctuation_issues(text) + _question_issues(text, language)
     if language == ENGLISH:
-        issues += _english_issues(text)
+        misses = title_case_misses(_NUMBER_PREFIX.sub("", text).strip())
+        issues += [("title_case", ", ".join(misses))] if misses else []
     if language != ARABIC and _ARABIC_LETTER.search(text):
         issues.append(("arabic_letters", ""))
     return issues
@@ -146,15 +157,22 @@ def _heading_texts(draft: Draft, language: str) -> list[str]:
             for heading in draft.headings for code, detail in heading_issues(heading.text, language)]
 
 
-def _parts(section: Section) -> list[tuple[str, list[Block]]]:
+Part = tuple[int, str, list[Block]]  # (heading level, heading, the blocks under it up to the next heading)
+
+
+def _parts(section: Section) -> list[Part]:
     """The H2 and each heading inside it, with the blocks under it up to the next heading."""
-    parts: list[tuple[str, list[Block]]] = [(section.heading.text, [])]
+    parts: list[Part] = [(2, section.heading.text, [])]
     for block in mdparse.parse_blocks(section.body):
         if block.kind == "heading":
-            parts.append((block.text, []))
+            parts.append((block.level, block.text, []))
         else:
-            parts[-1][1].append(block)
+            parts[-1][2].append(block)
     return parts
+
+
+def _has_media(blocks: list[Block]) -> bool:
+    return any(_VIDEO.search(block.text) or ws.CTA_PLACEHOLDER in block.text for block in blocks)
 
 
 def _media_only(blocks: list[Block]) -> bool:
@@ -181,7 +199,24 @@ def _media_headings(draft: Draft) -> list[str]:
         parts = _parts(section)
         candidates = parts[1:] if _real_h2(section) else parts
         found += [f"«{heading}»: الفيديو وبوكس الـ CTA بيتحطوا من غير عنوان، شيل العنوان ده"
-                  for heading, blocks in candidates if _media_only(blocks)]
+                  for _, heading, blocks in candidates if _media_only(blocks)]
+    return found
+
+
+def _next_h3_step(current: Part, following: Part) -> bool:
+    number = mdparse.step_number(current[1])
+    return current[0] == following[0] == 3 and number is not None and mdparse.step_number(following[1]) == number + 1
+
+
+def _media_between_h3_steps(draft: Draft) -> list[str]:
+    """Steps written as H3s stay together: the CTA box and the video go after the last one. Between step H2s
+    they sit where they sit in every article."""
+    found = []
+    for section in draft.sections:
+        parts = _parts(section)
+        found += [f"«{current[1]}»: بوكس الـ CTA والفيديو مايجوش بين خطوتين H3، انقلهم بعد آخر خطوة"
+                  for current, following in zip(parts[:-1], parts[1:], strict=True)
+                  if _next_h3_step(current, following) and _has_media(current[2])]
     return found
 
 
@@ -257,8 +292,8 @@ def check(niche: Niche, draft: Draft, brief: dict, strict: bool = False) -> dict
     if strict:
         return make_result(CHECK_ID, PASS, details=["قالب العميل الثابت: عناوينه من العميل، فقواعد العناوين مش بتتطبق"])
     language = language_of(niche.language_code)
-    fatal = [_heading_texts(draft, language), _media_headings(draft), _closing_names(draft, brief, language),
-             _body_h2_count(draft, brief)]
+    fatal = [_heading_texts(draft, language), _media_headings(draft), _media_between_h3_steps(draft),
+             _closing_names(draft, brief, language), _body_h2_count(draft, brief)]
     return rules_result(CHECK_ID, fatal, [_crowded(draft)])
 
 
