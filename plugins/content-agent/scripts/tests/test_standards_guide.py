@@ -200,3 +200,25 @@ def test_the_h3_still_needs_the_keyword_in_the_paragraph_under_it():
 def test_an_article_without_numbered_steps_still_needs_an_h2():
     text = STEPS_ARTICLE.replace("## 1. ", "## ").replace("## 2. ", "## ").replace("## 3. ", "## ")
     assert "H2" in " ".join(_secondary(text, "teaching quran to a 3 year old"))
+
+
+# ------------------------------------------------------------------ reference sites of the fact check
+
+REFERENCE_LINKS = [{
+    "id": "quran-link", "citation_pattern": r"\(Quran (?P<name>\d+):(?P<ref>\d+)", "names_file": "sources/s.csv",
+    "link_patterns": [r"quran\.com/(?P<name>\d+)/(?P<ref>\d+)"], "link_example": "https://quran.com/{key}/{ref}",
+}]
+
+
+def test_a_reference_site_the_niche_links_verses_to_is_not_a_competitor(tmp_path):
+    found = make_niche(tmp_path, writing_standards="seo-acuity", fact_check={"reference_links": REFERENCE_LINKS})
+    serp = serp_of("https://quran.com/67", "https://serp-rival.net/a")
+    text = with_sources("[Quran 67:1](https://quran.com/67/1)", "[x](https://serp-rival.net/b)")
+    [problem] = sources(found, text, serp_references=serp)
+    assert "serp-rival.net" in problem
+
+
+def test_a_reference_site_listed_as_a_competitor_stays_one(tmp_path):
+    found = make_niche(tmp_path, writing_standards="seo-acuity", competitors=["quran.com"],
+                       fact_check={"reference_links": REFERENCE_LINKS})
+    assert sources(found, with_sources("[Quran 67:1](https://quran.com/67/1)"))

@@ -55,6 +55,29 @@ fact_check:
 - `severity`: `error` (المقال يقف) أو `warning` (تنبيه بس).
 - الأنماط regular expressions. جوه علامات التنصيص المزدوجة في YAML الـ backslash بيتكتب مرتين.
 
+### 3. لينكات المصادر (reference_links)
+
+كل آية أو حديث المقال بيستشهد بيه لازم يكون عليه لينك لصفحته بالظبط، مرة واحدة في المقال (أول مرة يتذكر). السكريبت بيقرا كل استشهاد، ويدوّر على لينك لنفس الآية أو نفس الحديث، ولو مش لاقي بيقول اللينك الصح.
+
+```yaml
+  reference_links:
+    - id: quran-link
+      citation_pattern: '\((?:Quran|Qur.an)\s+(?P<name>\d{1,3}):(?P<ref>[0-9\-–]+)'   # (Quran 54:17)
+      names_file: sources/surah-names.csv          # name,key: أسماء الاستشهاد واللينك لازم يتحولوا لنفس المفتاح
+      link_patterns: ['quran\.com/(?P<name>\d{1,3})/(?P<ref>[0-9\-]+)']
+      link_example: 'https://quran.com/{key}/{ref}'   # اللينك اللي بيتقترح لما يكون ناقص
+    - id: hadith-link
+      citation_pattern: '(?P<name>Sahih al-Bukhari|Sahih Muslim)\s+(?P<ref>\d+)'      # Sahih al-Bukhari 5027
+      names_file: sources/hadith-collections.csv   # Sahih al-Bukhari,bukhari و bukhari,bukhari
+      link_patterns: ['sunnah\.com/(?P<name>[a-z0-9]+):(?P<ref>\d+)']
+      link_example: 'https://sunnah.com/{key}:{ref}'
+```
+
+- لينك واحد للآية بيغطي كل مرة اتذكرت فيها. لينك لآية تانية ما يتحسبش.
+- استشهاد اسمه مش في ملف الأسماء بيتساب لباقي الفحوصات.
+- المواقع اللي في `link_example` مصادر، فمش بتتحسب منافسين في قسم المصادر حتى لو ظاهرة في السيرب.
+- السكريبت بيضمن إن اللينك رايح لنفس الرقم المكتوب، مش إن الرقم نفسه صح. ده شغل الـ fact-checker والمراجعة البشرية.
+
 ## التشغيل
 
 - `content-agent niche check` — بيتأكد إن الإعداد سليم والملفات موجودة.
@@ -71,6 +94,7 @@ fact_check:
 | `missing_citation` | اقتباس من غير مصدر والنيتش طالب مصدر |
 | `wrong_citation` | المصدر المكتوب مش هو مكان الاقتباس الحقيقي |
 | `rule` | فقرة كسرت قاعدة من قواعد النيتش |
+| `missing_link` | آية أو حديث من غير لينك لصفحته بالظبط (والسكريبت بيقترح اللينك الصح) |
 
 ومشاكل الـ fact-checker بتظهر بالاقتباس من المقال، والمشكلة، ودرجتها، والتصحيح المقترح.
 

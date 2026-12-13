@@ -10,6 +10,7 @@ import re
 
 from contentlib import mdparse, textutils
 from contentlib import writing_standards as ws
+from contentlib.factcheck_config import parse_fact_check
 from contentlib.mdparse import Draft, Section
 from contentlib.niche import Niche
 from contentlib.store import read_json
@@ -126,11 +127,20 @@ def _credible(host: str) -> bool:
     return any(label in CREDIBLE_LABELS for label in labels) or any(_same_site(host, s) for s in CREDIBLE_SITES)
 
 
+def _reference_hosts(niche: Niche) -> set[str]:
+    """The sites the niche links its verses and hadith to (`fact_check.reference_links`): references, not rivals."""
+    links = parse_fact_check(niche.fact_check).reference_links
+    return {textutils.host_of(spec.link_example) for spec in links if spec.link_example}
+
+
 def _competitors(niche: Niche, brief: dict) -> set[str]:
-    """The niche's competitors and every non-credible site that ranks in the SERP, never the niche's own domain."""
+    """The niche's competitors and every non-credible site that ranks in the SERP, never the niche's own domain.
+    A reference site of the fact check counts as credible."""
     rows = [row for row in _serp_rows(niche, brief) if isinstance(row, dict)]
     ranking = {textutils.host_of(str(row.get("url") or "")) for row in rows}
-    hosts = {textutils.host_of(c) for c in niche.competitors} | {h for h in ranking if not _credible(h)}
+    references = _reference_hosts(niche)
+    ranking_rivals = {h for h in ranking if not _credible(h) and not any(_same_site(h, r) for r in references)}
+    hosts = {textutils.host_of(c) for c in niche.competitors} | ranking_rivals
     own = textutils.host_of(niche.domain)
     return {host for host in hosts if host and not _same_site(host, own)}
 

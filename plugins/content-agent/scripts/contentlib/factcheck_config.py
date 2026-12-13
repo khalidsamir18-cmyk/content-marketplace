@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from contentlib.errors import UserFixableError
 
 ROOT_KEY = "fact_check"
+LINKS_KEY = "reference_links"
 SEVERITIES = ("error", "warning")
 DEFAULT_SEVERITY = "error"
 
@@ -31,13 +32,25 @@ class RuleSpec:
 
 
 @dataclass(frozen=True)
+class ReferenceLinkSpec:
+    """Every unit a citation names (a verse, a hadith) needs a link to its exact page somewhere in the draft."""
+    id: str
+    severity: str
+    citation_pattern: re.Pattern[str]
+    names_file: str
+    link_patterns: tuple[re.Pattern[str], ...]
+    link_example: str  # "https://quran.com/{key}/{ref}"; "" when the niche gives none
+
+
+@dataclass(frozen=True)
 class FactCheckConfig:
     corpora: tuple[CorpusSpec, ...] = ()
     rules: tuple[RuleSpec, ...] = ()
+    reference_links: tuple[ReferenceLinkSpec, ...] = ()
 
     @property
     def is_empty(self) -> bool:
-        return not self.corpora and not self.rules
+        return not self.corpora and not self.rules and not self.reference_links
 
 
 def parse_fact_check(raw: object) -> FactCheckConfig:
@@ -45,12 +58,16 @@ def parse_fact_check(raw: object) -> FactCheckConfig:
     if raw in (None, {}, ""):
         return FactCheckConfig()
     if not isinstance(raw, dict):
-        raise UserFixableError(f"niche.md: {ROOT_KEY} must be a mapping with `corpora` and/or `rules`")
+        raise UserFixableError(
+            f"niche.md: {ROOT_KEY} must be a mapping with `corpora`, `rules` and/or `reference_links`"
+        )
     corpora = tuple(_corpus(item, i) for i, item in enumerate(_list(raw.get("corpora"), "corpora")))
     rules = tuple(_rule(item, i) for i, item in enumerate(_list(raw.get("rules"), "rules")))
+    links = tuple(_reference_link(item, i) for i, item in enumerate(_list(raw.get(LINKS_KEY), LINKS_KEY)))
     _unique([c.id for c in corpora], "corpora")
     _unique([r.id for r in rules], "rules")
-    return FactCheckConfig(corpora=corpora, rules=rules)
+    _unique([link.id for link in links], LINKS_KEY)
+    return FactCheckConfig(corpora=corpora, rules=rules, reference_links=links)
 
 
 def _list(value: object, key: str) -> list:
@@ -119,26 +136,58 @@ def _corpus(item: object, index: int) -> CorpusSpec:
     )
 
 
-def _patterns(item: dict, index: int, key: str) -> tuple[re.Pattern[str], ...]:
-    where = _where("rules", index, key)
+def _patterns(
+    item: dict, index: int, key: str, group: str = "rules", groups: tuple[str, ...] = ()
+) -> tuple[re.Pattern[str], ...]:
+    where = _where(group, index, key)
     value = item.get(key)
     if not isinstance(value, list) or not value:
         raise UserFixableError(f"niche.md: {where} must be a non-empty list of regular expressions")
-    return tuple(_regex(p, f"{where}[{n}]") for n, p in enumerate(value))
+    return tuple(_regex(p, f"{where}[{n}]", groups) for n, p in enumerate(value))
+
+
+def _severity(item: dict, group: str, index: int) -> str:
+    severity = str(item.get("severity") or DEFAULT_SEVERITY)
+    if severity not in SEVERITIES:
+        raise UserFixableError(
+            f"niche.md: {_where(group, index, 'severity')} must be one of {', '.join(SEVERITIES)}, got '{severity}'"
+        )
+    return severity
+
+
+def _link_example(item: dict, index: int) -> str:
+    example = str(item.get("link_example") or "")
+    try:
+        example.format(key="1", ref="1")
+    except (KeyError, IndexError, ValueError) as exc:
+        raise UserFixableError(
+            f"niche.md: {_where(LINKS_KEY, index, 'link_example')} may use only {{key}} and {{ref}}, "
+            "e.g. https://quran.com/{key}/{ref}"
+        ) from exc
+    return example
+
+
+def _reference_link(item: object, index: int) -> ReferenceLinkSpec:
+    if not isinstance(item, dict):
+        raise UserFixableError(f"niche.md: {ROOT_KEY}.{LINKS_KEY}[{index}] must be a mapping")
+    groups = ("name", "ref")
+    return ReferenceLinkSpec(
+        id=_text(item, LINKS_KEY, index, "id"),
+        severity=_severity(item, LINKS_KEY, index),
+        citation_pattern=_regex(item.get("citation_pattern"), _where(LINKS_KEY, index, "citation_pattern"), groups),
+        names_file=_text(item, LINKS_KEY, index, "names_file"),
+        link_patterns=_patterns(item, index, "link_patterns", LINKS_KEY, groups),
+        link_example=_link_example(item, index),
+    )
 
 
 def _rule(item: object, index: int) -> RuleSpec:
     if not isinstance(item, dict):
         raise UserFixableError(f"niche.md: {ROOT_KEY}.rules[{index}] must be a mapping")
     rule_id = _text(item, "rules", index, "id")
-    severity = str(item.get("severity") or DEFAULT_SEVERITY)
-    if severity not in SEVERITIES:
-        raise UserFixableError(
-            f"niche.md: {_where('rules', index, 'severity')} must be one of {', '.join(SEVERITIES)}, got '{severity}'"
-        )
     return RuleSpec(
         id=rule_id,
-        severity=severity,
+        severity=_severity(item, "rules", index),
         trigger_patterns=_patterns(item, index, "trigger_patterns"),
         require_patterns=_patterns(item, index, "require_patterns"),
         message=str(item.get("message") or f"Rule '{rule_id}' failed"),

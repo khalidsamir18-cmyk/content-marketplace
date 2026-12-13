@@ -10,6 +10,7 @@ from contentlib.config import CITATION_WINDOW_CHARS
 from contentlib.factcheck_citation import NameTable, describe, is_cited, load_names, parse_ref, resolve_key
 from contentlib.factcheck_config import CorpusSpec, parse_fact_check
 from contentlib.factcheck_corpus import Corpus, Location, closest_unit, find_locations, load_corpus, tokenize
+from contentlib.factcheck_links import check_reference_links
 from contentlib.factcheck_rules import check_rules, strip_fenced_code
 from contentlib.niche import Niche
 
@@ -25,6 +26,7 @@ def run_factcheck(niche: Niche, draft_text: str) -> list[dict]:
     for index, spec in enumerate(config.corpora):
         issues.extend(_check_corpus(niche, spec, index, text))
     issues.extend(check_rules(config.rules, draft_text))
+    issues.extend(check_reference_links(niche, config.reference_links, draft_text))
     return issues
 
 
