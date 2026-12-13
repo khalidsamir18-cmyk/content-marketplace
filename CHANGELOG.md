@@ -1,5 +1,28 @@
 # Changelog
 
+## Reference links, two videos and two CTA boxes (2026-12-13)
+
+Switched on per niche by new niche.md settings; a niche without them behaves as before.
+
+- **Reference links (`fact_check.reference_links`):** every verse, hadith or other unit a draft cites links
+  once to its exact page (for example `https://quran.com/54/17`, `https://sunnah.com/bukhari:5027`). The fact
+  check reads each citation, looks for a link to the same unit anywhere in the draft, and reports a
+  `missing_link` with the right URL when there is none or the link points to another unit. These links stay
+  when internal links are off, and their sites count as credible sources, not competitors.
+- **The CTA map (`cta_box`, `videos`), a new check `standards_media` under `seo-acuity`:** an article carries
+  two CTA boxes and two videos: video 1 and the line `[CTA box]` at the end of body H2 number k (half the
+  body H2s, rounded up), then `[CTA box]` and video 2 at the end of the hard CTA block. The review fails a
+  missing, extra, misplaced or repeated box or video, a video that is not in the niche's library file, and a
+  video URL that does not stand alone on its line; it warns when the mid-article pair is more than one H2
+  from H2 number k. Hubs, commercial-service pages and strict client templates are left out. The writer
+  picks the two videos that fit the page best and, when none fits, frames a general one as a promotion tied
+  to the page, never claiming the video shows what its title does not.
+- **The export puts the client's HTML box** (the `cta_box` file) in place of every `[CTA box]` line, so the
+  exported page carries the box twice, ready to paste.
+- **Word caps measure the writing:** a section's `max_words` no longer counts a CTA box or a video (its label,
+  description and link), so the hard CTA block keeps its 120-word cap with the second box and video in it.
+- `[CTA box]` is an allowed marker, and the heading rules treat it like the CTA box placeholder.
+
 ## Heading rules from the team's review (2026-12-13)
 
 Under `seo-acuity` only; the `default` profile and strict client templates are unchanged.
