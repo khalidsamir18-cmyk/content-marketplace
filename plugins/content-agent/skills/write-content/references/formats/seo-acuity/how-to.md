@@ -62,6 +62,9 @@ worked. A step may hold H3s for its parts, with a bridge paragraph before the fi
 strictly chronological and split anything that does two things. These numbered H2s are the
 featured-snippet list.
 
+The body needs at least six H2s in all (steps plus supporting sections, the closing sections not counted):
+a short task gets more steps or a special-case section, never filler.
+
 Supporting sections come after the last step as unnumbered H2s: common_mistakes (the errors people
 actually make and how to avoid or undo each one, each tied to a step number) and any special case the
 brief's outline asks for. Practitioner knowledge is welcome; invented anecdotes are not. Nothing

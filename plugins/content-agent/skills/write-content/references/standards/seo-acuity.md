@@ -140,8 +140,9 @@ niche.md (for example "put the video under an H3"): keep the meaning, fix the fo
   steps may pass 9. Every major point is an H2: an H2 with more than 5 H3s gets a warning.
 - **English only:** every heading in Title Case ("How to Use Transliteration Without the Risk": small words
   such as a, an, the, and, of, to, in, on, for, with stay lower case inside the heading). A heading that
-  starts with How, What, Why, When, Where, Which or Who is a real question ending in "?", or a plain
-  statement ("How the Quran Was Compiled" → "How Was the Quran Compiled?"); "How to …" is fine.
+  starts with How, What, Why, When, Where, Which or Who is a real question ending in "?", or is rewritten
+  as a plain statement that does not start with that word ("How the Quran Was Compiled" → "How Was the
+  Quran Compiled?" or "The Compilation of the Quran"); "How to …" and "How-To …" are fine.
 - **A niche that is not Arabic:** Arabic letters in a heading are written by their names ("The Arabic Root
   Dal Ba Ra", not "د ب ر"); the letters themselves go in the text.
 - One H1. Never skip a level. The main keyword is in the H1 and in the first H2 (the first section right
@@ -156,7 +157,7 @@ niche.md (for example "put the video under an H3"): keep the meaning, fix the fo
   "How is the dual formed? To form the dual, add ...". Right: the heading, then a paragraph that starts
   "To form the dual, add ...". This holds for FAQs.
 - Every heading is a self-explaining signpost with the topic term or a close variant, literal and without
-  metaphor: "A Journey Worth Taking" is wrong, "How This Course Is Structured" is right. The headings alone
+  metaphor: "A Journey Worth Taking" is wrong, "The Structure of This Course" is right. The headings alone
   must tell the whole story.
 - **A steps article (numbered step H2s):** a secondary keyword that fits no step and no supporting H2 may
   sit in an H3 or an FAQ question instead, with the first paragraph under it containing it.

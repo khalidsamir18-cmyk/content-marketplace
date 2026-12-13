@@ -372,3 +372,29 @@ def test_a_brief_outline_needs_six_to_nine_body_h2s():
     assert "6 to 9" not in brief_codes({"main_keyword": KEYWORD, "outline": [*body_items(12, True), *closing]})
     hub = {"main_keyword": KEYWORD, "format_id": "hub", "outline": [*body_items(3), *closing]}
     assert "6 to 9" not in brief_codes(hub)
+
+
+# ------------------------------------------------------------------ fixes from the branch review
+
+def test_faq_questions_tagged_faq_in_the_outline_are_not_named_like_the_faq_heading():
+    brief = {"main_keyword": KEYWORD,
+             "outline": [*body_items(6, numbered=True),
+                         {"level": 2, "text": "Frequently Asked Questions About Toddlers", "section": "faq"},
+                         {"level": 3, "text": "Can a 3 Year Old Learn Quran?", "section": "faq"},
+                         {"level": 2, "text": "Conclusion", "section": "conclusion"}]}
+    assert standards_headings.brief_problems(brief, "en") == []
+
+
+@pytest.mark.parametrize("text", ["How-To Checklist for New Parents", "Surah al Fatiha for Beginners",
+                                  "Sahih al-Bukhari wa Muslim Compared"])
+def test_hyphenated_how_to_and_spaced_name_particles_pass(text):
+    assert codes(text) == []
+
+
+def test_the_question_message_says_a_statement_must_not_start_with_the_question_word():
+    assert "plain statement that does not start" in standards_headings.MESSAGES_EN["question"]
+
+
+def test_the_faq_topic_ignores_apostrophes(en_niche):
+    brief = {"main_keyword": "quran for kids"}
+    assert standards_headings.faq_heading_ok("Frequently Asked Questions About the Qur'an", brief, "en")

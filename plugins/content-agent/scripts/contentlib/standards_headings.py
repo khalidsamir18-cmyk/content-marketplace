@@ -30,6 +30,7 @@ FAQ_PREFIXES = {ENGLISH: ("Frequently Asked Questions About",), ARABIC: ("الأ
 SMALL_WORDS = frozenset({
     "a", "an", "the", "and", "but", "or", "nor", "for", "so", "yet", "as", "at", "by", "in", "of", "off", "on",
     "onto", "per", "to", "up", "via", "vs", "with", "from", "into", "over", "than", "upon", "ibn", "bin", "bint",
+    "al", "wa",  # transliterated names: Surah al Fatiha, Sahih al-Bukhari wa Muslim
 })
 NAME_PARTICLES = frozenset({"al", "an", "ad", "ar", "as", "at", "ash", "adh", "ath", "az"})  # al-Ikhlas
 
@@ -39,12 +40,13 @@ _NUMBER_DASH = re.compile(r"^\s*\d+\s*[-–—]\s+\S")
 _SPLIT_DASH = re.compile(r"\s[-–—]\s|[–—]|\d\s*-\s*\d")
 _ARABIC_ORDINAL = r"ال(?:أول|ثاني|ثالث|رابع|خامس|سادس|سابع|ثامن|تاسع|عاشر)[ةى]?"
 _STEP_LABEL = re.compile(rf"^\s*(?:(?:step|lesson)\s+\d+\b|(?:الخطوة|الدرس)\s+(?:\d+|{_ARABIC_ORDINAL})(?!\w))", re.I)
-_QUESTION_START = re.compile(r"^(?:how|what|why|when|where|which|who)\b(?!\s+to\b)", re.I)
+_QUESTION_START = re.compile(r"^(?:how|what|why|when|where|which|who)\b(?!\s+to\b|-to\b)", re.I)
 _ARABIC_LETTER = re.compile(r"[؀-ۿݐ-ݿࢠ-ࣿ]")
 _NUMBER_PREFIX = re.compile(r"^\s*\d+[.)]\s+")
 _WORD_EDGE = "\"'“”‘’()[]{},.;:!?…"
 _VIDEO = re.compile(r"(?:youtube\.com/watch|youtu\.be/|vimeo\.com/)", re.I)
 _URL = re.compile(r"<?https?://\S+>?")
+_APOSTROPHES = re.compile(r"['’ʼ]")
 _LINK_ONLY = re.compile(r"^<?https?://\S+>?$")
 _MARKER_ONLY = re.compile(r"^\[[^\]\n]+\]$")  # [CTA button placeholder], [image: …]
 
@@ -53,7 +55,7 @@ MESSAGES_AR = {
     "number_dash": "رقّم العنوان «1.» مش «1-»",
     "dash": "شيل الشرطة اللي بتقسم العنوان، والمدى زي «1-2» اكتبه بالكلام («1 and 2» أو «من 1 إلى 2»)",
     "step_label": "شيل «Step» أو «Lesson» أو «الخطوة» قبل الرقم واكتب العنوان «1. …»",
-    "question": "العنوان بيبدأ بـ How أو What: خلّيه سؤال بعلامة استفهام أو جملة عادية",
+    "question": "العنوان بيبدأ بـ How أو What: خلّيه سؤال بعلامة استفهام، أو جملة عادية مابتبدأش بالكلمة دي",
     "title_case": "اكتب العنوان Title Case، الكلمات دي تبدأ بحرف كبير: {detail}",
     "arabic_letters": "اكتب أسماء الحروف العربي بالحروف اللاتيني (مثل Dal Ba Ra) بدل الحروف نفسها",
 }
@@ -62,7 +64,8 @@ MESSAGES_EN = {
     "number_dash": "number the heading '1.', not '1-'",
     "dash": "drop the dash that splits the heading; write a range in words ('1 and 2')",
     "step_label": "drop 'Step', 'Lesson' or 'الخطوة' before the number and write '1. …'",
-    "question": "a heading that starts with How or What is a real question with '?' or a plain statement",
+    "question": "a heading that starts with How or What is a real question with '?', or a plain statement that "
+                "does not start with that word",
     "title_case": "write it in Title Case; capitalize: {detail}",
     "arabic_letters": "write the Arabic letters by their names (Dal Ba Ra), not the letters",
 }
@@ -187,7 +190,7 @@ def _same(left: str, right: str) -> bool:
 
 
 def _names_topic(words: list[str], brief: dict) -> bool:
-    keyword = textutils.tokens(str(brief.get("main_keyword") or ""))
+    keyword = textutils.tokens(_APOSTROPHES.sub("", str(brief.get("main_keyword") or "")))
     meaningful = [token for token in keyword if token not in textutils.STOPWORDS] or keyword
     if not meaningful:
         return bool(words)
@@ -196,7 +199,7 @@ def _names_topic(words: list[str], brief: dict) -> bool:
 
 def faq_heading_ok(text: str, brief: dict, language: str) -> bool:
     """The FAQ heading starts with the language's label and names the article's topic."""
-    found = textutils.normalize_text(text).split()
+    found = textutils.normalize_text(_APOSTROPHES.sub("", text)).split()
     for prefix in FAQ_PREFIXES.get(language, ()):
         label = textutils.normalize_text(prefix).split()
         if found[:len(label)] == label and len(found) > len(label):
@@ -262,11 +265,13 @@ def check(niche: Niche, draft: Draft, brief: dict, strict: bool = False) -> dict
 # ------------------------------------------------------------------ the brief
 
 def _brief_headings(brief: dict) -> list[tuple[str, str, str]]:
-    """(where, text, section) of every heading the brief proposes."""
+    """(where, text, section) of every heading the brief proposes; the section only on H2s, where a closing
+    section's name applies (its H3s, such as the FAQ questions, carry the same section id)."""
     found = [("title", str(brief.get("title") or ""), "")]
     for number, item in enumerate(brief.get("outline") or [], start=1):
         if isinstance(item, dict):
-            found.append((f"outline item {number}", str(item.get("text") or ""), str(item.get("section") or "")))
+            section = str(item.get("section") or "") if item.get("level") == 2 else ""
+            found.append((f"outline item {number}", str(item.get("text") or ""), section))
     conversion = brief.get("conversion") if isinstance(brief.get("conversion"), dict) else {}
     found.append(("conversion.hard_cta_heading", str(conversion.get("hard_cta_heading") or ""), ""))
     return [entry for entry in found if entry[1].strip()]
