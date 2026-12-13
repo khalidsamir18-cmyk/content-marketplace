@@ -1,5 +1,5 @@
 {
-  "description": "content-agent guard: a person's decisions are typed by that person, one agent spends DataForSEO credit, and the files of the scripts are changed by the scripts only.",
+  "description": "content-agent guard: a person's decisions are typed by that person, one agent spends DataForSEO credit, and the files of the scripts are changed by the scripts only; a site's articles are written through the plugin, never by a general agent inside a niche folder.",
   "hooks": {
     "PreToolUse": [
       {
@@ -18,6 +18,27 @@
           {
             "type": "command",
             "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/run-guard.sh\"",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "Agent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/run-guard.sh\" guard_route.py",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/run-guard.sh\" guard_route.py",
             "timeout": 15
           }
         ]

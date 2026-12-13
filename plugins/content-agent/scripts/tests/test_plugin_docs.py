@@ -20,6 +20,7 @@ REPO = PLUGIN.parents[1]
 SKILLS = (
     "setup-niche", "validate-keywords", "build-topical-map", "gap-analysis", "content-brief",
     "write-content", "review-content", "coverage-audit", "content-status", "autopilot", "import-mastersheet",
+    "write-articles",
 )
 AGENTS = ("seo-researcher", "content-writer", "content-reviewer", "fact-checker")
 DFS_SERVER_TOOLS = "mcp__plugin_content-agent_dataforseo__"

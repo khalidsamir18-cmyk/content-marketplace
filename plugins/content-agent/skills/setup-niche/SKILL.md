@@ -1,6 +1,6 @@
 ---
 name: setup-niche
-description: "Use when starting content work for a new niche or site, when a folder has no niche.md, or when the niche's settings (audience, tone, sources, forbidden topics, page types, competitors, thresholds, fact-check rules) must change. Arabic cues: نيتش جديد، إعداد النيتش، ابدأ موقع جديد، عدّل إعدادات النيتش."
+description: "Use when starting content work for a new niche or site (also when a request to write a site's articles names a site that has no niche folder yet), when a folder has no niche.md, or when the niche's settings (audience, tone, sources, forbidden topics, page types, competitors, thresholds, fact-check rules) must change. Arabic cues: نيتش جديد، إعداد النيتش، ابدأ موقع جديد، عدّل إعدادات النيتش."
 argument-hint: "[niche folder]"
 ---
 

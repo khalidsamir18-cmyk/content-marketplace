@@ -1,6 +1,6 @@
 ---
 name: autopilot
-description: "Use when several mapped pages should go from the topical map to reviewed, exported drafts in one run: briefs, one interview round, writing and review, without stopping between steps. Takes page ids, a tab, a cluster, or the next N pages. Arabic cues: شغّل الأوتوبايلوت، اكتب الصفحات الجاية، كمّل الصفحات كلها، أوتوبايلوت."
+description: "Use when several mapped pages should go from the topical map to reviewed, exported drafts in one run: briefs, one interview round, writing and review, without stopping between steps. Takes page ids, a tab, a cluster, or the next N pages. A request that starts from a sheet, or for a site without a niche folder, goes to the write-articles skill first. Arabic cues: شغّل الأوتوبايلوت، اكتب الصفحات الجاية، كمّل الصفحات كلها، أوتوبايلوت."
 argument-hint: "<page-id>... | --tab <tab> | --cluster <id> | --next N"
 ---
 
@@ -79,7 +79,8 @@ person approves a captured template with
 ## 3. One interview
 
 `content-agent brief questions <ids> --json` lists, per page, the facts the system already knows (state
-them, never ask them) and the questions, each with a suggested answer.
+them, never ask them) and the questions, each with a suggested answer. A page from a sheet row carries
+`facts.sheet`: state its title as the page's H1 and its notes as facts.
 
 Send **one** message with every page's questions: per page, its keyword and url, the facts as
 statements, then each question numbered with its suggested answer, so the person can answer "yes to
@@ -109,7 +110,8 @@ Then ask the person to type this one line, which covers every page's answers:
 ## 5. The brief, per page
 
 Write `briefs/<id>.brief.json` following the content-brief skill's step 4 and its
-`references/brief-json.md`, using the answers for the person's fields. For a page that already exists
+`references/brief-json.md`, using the answers for the person's fields. When `facts.sheet.title` is set, the
+brief's `title` is that title, word for word. For a page that already exists
 (`briefs/<id>.current.md` exists), each outline item carries `action`: keep, rewrite or new. Then:
 
 1. `content-agent brief check <id> --json`. Fix every problem it names in the JSON and check again, at

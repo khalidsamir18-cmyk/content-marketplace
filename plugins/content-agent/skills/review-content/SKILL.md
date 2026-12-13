@@ -69,7 +69,8 @@ the draft are dropped.
 
 - **pass** — the page is `written`. Tell the person, then `content-agent export <page-id>` writes
   `exports/<page-id>.md`, ready to paste: markers removed, internal links turned into live URLs
-  (links to unpublished pages become plain text and are listed). Once it is live, the person records
+  (links to unpublished pages become plain text and are listed). With `--docs` it also writes
+  `exports/<page-id>.docs.md` for a Google Doc (the write-articles skill delivers it). Once it is live, the person records
   it: `! content-agent publish <page-id> --url <url> --by "<name>"`. A URL on another domain than
   the niche's is refused until the person adds `--other-domain`; running `publish` again on a
   published page corrects its URL. Pages that link to it are exported again: tell the person to paste

@@ -1,13 +1,15 @@
 ---
 name: import-mastersheet
-description: "Use when the team has an agency keyword mastersheet (a file or a Google Sheet URL) and wants it turned into a niche's keywords, validation and topical map in one pass, instead of typing the keywords in. Arabic cues: استورد الماستر شيت، الشيت بتاع الكلمات، حمّل الشيت، ابدأ من الماستر شيت."
+description: "Use when the team has an agency keyword mastersheet or a content plan sheet (a file or a Google Sheet URL: per row a main keyword and its secondaries, or a title with its keywords) and wants it turned into a niche's keywords, validation and topical map in one pass, instead of typing the keywords in. A request to write the sheet's articles starts with the write-articles skill, which runs this one. Arabic cues: استورد الماستر شيت، الشيت بتاع الكلمات، حمّل الشيت، ابدأ من الماستر شيت."
 argument-hint: "<file-or-url> [--tabs ...]"
 ---
 
 # Import the mastersheet
 
 The agency's mastersheet holds one tab per cluster group and, per page, a main keyword with its
-secondaries and sometimes a URL (a page that already exists). This skill takes it through import,
+secondaries and sometimes a URL (a page that already exists). A team's content plan is read too: a title
+(H1) column and the keywords in one cell, the main keyword first; a language column keeps only the rows
+in the niche's language (the others are reported, for that language's niche). This skill takes it through import,
 keyword validation and the map, so the autopilot skill can start on real pages. A person approves the
 validation; the scripts do the rest.
 

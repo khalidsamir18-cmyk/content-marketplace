@@ -76,7 +76,10 @@ audiences, a sensitive point). Record every question and answer for the brief's 
 ## 4. Write the brief
 
 If the researcher returned a fan-out `json` block, first save it verbatim to `briefs/<page-id>.fanout.json`.
-Then write `briefs/<page-id>.brief.json` (you may write these two files; never the `.data.json` or the `.md`):
+Then write `briefs/<page-id>.brief.json` (you may write these two files; never the `.data.json` or the `.md`).
+When the page came from a sheet row, `content-agent brief questions <page-id> --json` shows it under
+`facts.sheet`: its `title` is the brief's `title` (the H1), word for word, and its notes (CTA text, brand,
+the team's remarks) are facts the brief follows.
 
 - `main_keyword`, `classification`, `format_id`, `featured_snippet_target` exactly as data.json says;
 - `outline`: one item per heading, tagged with the format section it belongs to, covering every

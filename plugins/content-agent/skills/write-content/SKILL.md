@@ -1,6 +1,6 @@
 ---
 name: write-content
-description: "Use when a page's brief is approved (status briefed) and the article must be written, or when a review sent a draft back with a list of fixes. Arabic cues: اكتب المقال، اكتب الصفحة، صلّح المقال بعد المراجعة، درافت."
+description: "Use when a page's brief is approved (status briefed) and the article must be written, or when a review sent a draft back with a list of fixes. A new request to write a site's articles (from a sheet, a list of titles or a topic) starts with the write-articles skill instead. Arabic cues: اكتب المقال، اكتب الصفحة، صلّح المقال بعد المراجعة، درافت."
 argument-hint: "[page-id]"
 ---
 
